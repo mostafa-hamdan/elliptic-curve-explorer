@@ -67,25 +67,6 @@ function SecondFactorField({
   );
 }
 
-/**
- * A hidden copy of the account's email, so password managers know which saved password a
- * change-password form belongs to.
- */
-function UsernameForManagers({ email }: { email: string }) {
-  return (
-    <input
-      type="email"
-      name="username"
-      autoComplete="username"
-      value={email}
-      readOnly
-      hidden
-      tabIndex={-1}
-      aria-hidden="true"
-    />
-  );
-}
-
 /** A message under a form: green for success, red for an error. */
 type Notice = { tone: 'success' | 'danger'; text: string } | null;
 
@@ -164,11 +145,11 @@ function PasswordSection() {
       description="Changing it signs out every other browser."
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-3" data-testid="password-form">
-        <UsernameForManagers email={user?.email ?? ''} />
         <InputField
           label="Current password"
           type="password"
           autoComplete="current-password"
+          noAutofill
           value={current}
           onChange={setCurrent}
           maxLength={256}
@@ -306,6 +287,7 @@ function TwoFactorSection() {
               label="Password"
               type="password"
               autoComplete="current-password"
+              noAutofill
               value={password}
               onChange={setPassword}
               maxLength={256}
@@ -382,6 +364,7 @@ function RecoverySection() {
             label="Password"
             type="password"
             autoComplete="current-password"
+            noAutofill
             value={password}
             onChange={setPassword}
             maxLength={256}
@@ -570,6 +553,7 @@ function DeleteSection() {
           label="Password"
           type="password"
           autoComplete="current-password"
+          noAutofill
           value={password}
           onChange={setPassword}
           maxLength={256}

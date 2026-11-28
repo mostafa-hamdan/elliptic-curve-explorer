@@ -5,7 +5,7 @@
  * Also holds small helpers for the actions most tests repeat.
  */
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 
 export const test = base.extend<{ consoleGuard: void; skipTour: void }>({
   // The guided tour opens on a first visit. Tests start as returning visitors so it does
@@ -146,4 +146,13 @@ export async function expectNoOverflow(page: Page): Promise<void> {
   expect(report.gapUnderFooter, 'no empty space below the footer').toBeLessThanOrEqual(1);
   expect(report.sideways, 'the page must not scroll sideways').toBeLessThanOrEqual(0);
   expect(report.clipped, 'no element may cut off its content').toEqual([]);
+}
+
+/**
+ * Type into a password box that browsers must not fill by themselves. Such a box starts
+ * read-only and becomes editable when clicked, as it does for a person.
+ */
+export async function typeSecret(box: Locator, value: string): Promise<void> {
+  await box.click();
+  await box.fill(value);
 }

@@ -6,7 +6,7 @@
  */
 import type { Page } from '@playwright/test';
 import { Secret, TOTP } from 'otpauth';
-import { expect, openExplorer, openTab, test } from './fixtures.ts';
+import { expect, openExplorer, openTab, test, typeSecret } from './fixtures.ts';
 
 const PASSWORD = 'Chord-tangent-reflect-23';
 
@@ -213,18 +213,18 @@ test.describe('accounts', () => {
     await page.getByRole('tab', { name: 'Security' }).click();
 
     const form = page.getByTestId('password-form');
-    await form.getByLabel('Current password').fill('not-my-password-at-all');
+    await typeSecret(form.getByLabel('Current password'), 'not-my-password-at-all');
     await form.getByLabel('New password').fill('Another-strong-secret-55');
     await form.getByRole('button', { name: 'Change password' }).click();
     await expect(page.getByTestId('password-notice')).toContainText(
       'current password is not right',
     );
-    await form.getByLabel('Current password').fill(PASSWORD);
+    await typeSecret(form.getByLabel('Current password'), PASSWORD);
     await form.getByRole('button', { name: 'Change password' }).click();
     await expect(page.getByTestId('password-notice')).toContainText('Password changed');
 
     const remove = page.getByTestId('delete-form');
-    await remove.getByLabel('Password', { exact: true }).fill('Another-strong-secret-55');
+    await typeSecret(remove.getByLabel('Password', { exact: true }), 'Another-strong-secret-55');
     await remove.getByRole('button', { name: 'Delete my account' }).click();
     await expect(page.getByTestId('delete-notice')).toContainText('Tick the box');
     await remove
@@ -294,7 +294,7 @@ test.describe('sensitive actions and password fields', () => {
     );
 
     const form = page.getByTestId('password-form');
-    await form.getByLabel('Current password').fill(PASSWORD);
+    await typeSecret(form.getByLabel('Current password'), PASSWORD);
     await form.getByLabel('New password').fill('Another-strong-secret-55');
     await form.getByRole('button', { name: 'Change password' }).click();
     await expect(page.getByTestId('password-notice')).toContainText(
@@ -307,5 +307,62 @@ test.describe('sensitive actions and password fields', () => {
     // The boxes are emptied and hidden again.
     await expect(form.getByLabel('New password')).toHaveValue('');
     await expect(form.getByLabel('New password')).toHaveAttribute('type', 'password');
+  });
+});
+
+test.describe('password boxes (B1)', () => {
+  test('Show re-hides on leaving the box, after sending the form and after 30 seconds', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto('/signup');
+    const box = page.getByLabel('Password', { exact: true });
+    await box.fill('tangent chord mirror orbit');
+    await expect(box).toHaveAttribute('type', 'password');
+
+    // Show reveals only this box; leaving it masks it again.
+    await page.getByRole('button', { name: 'Show password' }).first().click();
+    await expect(box).toHaveAttribute('type', 'text');
+    await expect(page.getByLabel('Type the password again')).toHaveAttribute('type', 'password');
+    await page.getByLabel('Email').click();
+    await expect(box).toHaveAttribute('type', 'password');
+
+    // After 30 seconds it is masked even if the focus never moves.
+    await page.getByRole('button', { name: 'Show password' }).first().click();
+    await expect(box).toHaveAttribute('type', 'text');
+    await page.clock.runFor(31_000);
+    await expect(box).toHaveAttribute('type', 'password');
+
+    // Sending the form masks it as well.
+    await page.getByRole('button', { name: 'Show password' }).first().click();
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(box).toHaveAttribute('type', 'password');
+  });
+
+  test('the Security tab never lets the browser fill a password, and forgets typed ones', async ({
+    page,
+  }) => {
+    await signUp(page, newEmail('autofill'));
+    await page.getByRole('tab', { name: 'Security' }).click();
+    const center = page.getByTestId('security-center');
+    const boxes = center.locator('input[type="password"]');
+    expect(await boxes.count()).toBeGreaterThan(0);
+    for (const box of await boxes.all()) {
+      await expect(box).toHaveValue('');
+      // A new password may be suggested by a password manager; the current one must never
+      // be filled in: no autofill, and read-only until someone clicks it.
+      if ((await box.getAttribute('autocomplete')) === 'new-password') continue;
+      await expect(box).toHaveAttribute('autocomplete', 'off');
+      await expect(box).toHaveAttribute('readonly', '');
+    }
+    // No hidden username box that would make the browser treat this as a sign-in form.
+    await expect(center.locator('input[autocomplete="username"]')).toHaveCount(0);
+
+    // A typed password does not survive a switch to another tab and back.
+    const current = page.getByTestId('password-form').getByLabel('Current password');
+    await typeSecret(current, PASSWORD);
+    await page.getByRole('tab', { name: 'My work' }).click();
+    await page.getByRole('tab', { name: 'Security' }).click();
+    await expect(page.getByTestId('password-form').getByLabel('Current password')).toHaveValue('');
   });
 });
