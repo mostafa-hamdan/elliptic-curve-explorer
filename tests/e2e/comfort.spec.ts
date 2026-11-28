@@ -107,16 +107,19 @@ test.describe('keyboard shortcuts', () => {
 });
 
 test.describe('reset and clear', () => {
-  test('Reset returns to the example; Clear all empties everything', async ({ page }) => {
+  test('Reset returns to the last chosen example; Clear all empties everything', async ({
+    page,
+  }) => {
     await openExplorer(page);
     await page.getByLabel('Example curves').selectOption({ label: 'secp256k1' });
     await openTab(page, 'Add points');
+    await page.getByLabel('x of P').fill('5');
     await page.getByRole('button', { name: 'Calculate P + Q' }).click();
-    await expect(page.getByTestId('add-result')).toBeVisible();
+    await expect(page.getByTestId('add-problem')).toBeVisible();
 
     await page.getByRole('button', { name: 'Reset to example' }).click();
-    await expect(page.getByLabel('Prime p')).toHaveValue('23');
-    await expect(page.getByLabel('x of P')).toHaveValue('3');
+    await expect(page.getByLabel('Prime p')).toHaveValue(/^0xF+EF+C2F$/i);
+    await expect(page.getByLabel('x of P')).toHaveValue(/^0x79BE/i);
     await expect(page.getByTestId('add-result')).toHaveCount(0);
     // The tab the user was on stays open.
     await expect(page.getByRole('tab', { name: 'Add points' })).toHaveAttribute(

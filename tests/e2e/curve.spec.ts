@@ -80,7 +80,7 @@ test.describe('curve setup', () => {
   test('loads each example curve as a valid curve', async ({ page }) => {
     const labels = await page.getByLabel('Example curves').locator('option').allTextContents();
     const presets = labels.filter((label) => label !== 'Custom curve');
-    expect(presets.length).toBeGreaterThanOrEqual(7);
+    expect(presets.length).toBeGreaterThanOrEqual(12);
     for (const label of presets) {
       await choosePreset(page, label);
       await expect(page.getByTestId('curve-status')).toContainText('is a valid curve');

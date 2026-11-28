@@ -1,7 +1,8 @@
 /**
- * Ready-made curves: small textbook curves that can be checked by hand, and two real
- * curves used on the internet today. Each comes with a sample point (and a second point
- * and a scalar) so one click sets up a complete example.
+ * Ready-made curves: the worked examples from the lecture slides (Stallings, chapter 10),
+ * small textbook curves that can be checked by hand, and two real curves used on the
+ * internet today. Each comes with a sample point (and a second point and a scalar) so one
+ * click sets up a complete example, and some with the base point used for encryption.
  */
 
 /** A ready-made example. Numbers are kept as text so they can fill input boxes directly. */
@@ -10,8 +11,11 @@ export interface CurvePreset {
   id: string;
   /** Name shown in the menu. */
   label: string;
-  /** 'textbook' curves are small enough to list; 'real' curves are 256-bit. */
-  group: 'textbook' | 'real';
+  /**
+   * Where the example comes from: the lecture slides, the textbook, or real-world use.
+   * Lecture and textbook curves are small enough to list; real curves are 256-bit.
+   */
+  group: 'lecture' | 'textbook' | 'real';
   /** One line about where the curve comes from. */
   note: string;
   p: string;
@@ -23,6 +27,11 @@ export interface CurvePreset {
   pointQ: readonly [string, string];
   /** Sample scalar k for kP. */
   k: string;
+  /**
+   * The base point G for encryption and its order n, where the lecture or a standard
+   * fixes them. Without it, the Encrypt page uses P and computes its order.
+   */
+  base?: { G: readonly [string, string]; n: string };
 }
 
 /** The base point G of secp256k1 (from the SEC 2 standard). */
@@ -49,8 +58,70 @@ const P256_2G = [
   '0x07775510DB8ED040293D9AC69F7430DBBA7DADE63CE982299E04B79D227873D1',
 ] as const;
 
-/** All presets, textbook curves first. */
+/** All presets: lecture examples first, then textbook curves, then real curves. */
 export const CURVE_PRESETS: readonly CurvePreset[] = [
+  {
+    id: 'lecture-e23-9-17',
+    label: 'E23(9, 17)',
+    group: 'lecture',
+    note: 'The lecture’s discrete logarithm example: Q = (4, 5) is 9P for P = (16, 5). Try k = 9.',
+    p: '23',
+    a: '9',
+    b: '17',
+    pointP: ['16', '5'],
+    pointQ: ['4', '5'],
+    k: '9',
+  },
+  {
+    id: 'lecture-e5-2-4',
+    label: 'E5(2, 4)',
+    group: 'lecture',
+    note: 'The lecture’s y² = x³ + 2x − 1 mod 5 (b = −1 ≡ 4): six points and O.',
+    p: '5',
+    a: '2',
+    b: '-1',
+    pointP: ['0', '2'],
+    pointQ: ['2', '1'],
+    k: '2',
+  },
+  {
+    id: 'lecture-e5-4-4',
+    label: 'E5(4, 4)',
+    group: 'lecture',
+    note: 'The lecture’s addition example on y² = x³ + 4x + 4 mod 5: (1, 2) + (4, 3) = (4, 2).',
+    p: '5',
+    a: '4',
+    b: '4',
+    pointP: ['1', '2'],
+    pointQ: ['4', '3'],
+    k: '2',
+  },
+  {
+    id: 'lecture-e67-2-3',
+    label: 'E67(2, 3)',
+    group: 'lecture',
+    note: 'The lecture’s encryption example: G = (2, 22) of order 14, Bob’s key nB = 4, message point (24, 26).',
+    p: '67',
+    a: '2',
+    b: '3',
+    pointP: ['2', '22'],
+    pointQ: ['24', '26'],
+    k: '4',
+    base: { G: ['2', '22'], n: '14' },
+  },
+  {
+    id: 'lecture-e179-2-7',
+    label: 'E179(2, 7)',
+    group: 'lecture',
+    note: 'The lecture’s Koblitz example: with K = 10, the number m = 5 becomes the point (51, 11).',
+    p: '179',
+    a: '2',
+    b: '7',
+    pointP: ['51', '11'],
+    pointQ: ['6', '45'],
+    k: '5',
+    base: { G: ['6', '45'], n: '195' },
+  },
   {
     id: 'e23-1-1',
     label: 'E23(1, 1)',
@@ -110,6 +181,7 @@ export const CURVE_PRESETS: readonly CurvePreset[] = [
     pointP: ['0', '376'],
     pointQ: ['1', '376'],
     k: '121',
+    base: { G: ['0', '376'], n: '727' },
   },
   {
     id: 'secp256k1',
@@ -122,6 +194,10 @@ export const CURVE_PRESETS: readonly CurvePreset[] = [
     pointP: SECP256K1_G,
     pointQ: SECP256K1_2G,
     k: '0x1E240',
+    base: {
+      G: SECP256K1_G,
+      n: '0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141',
+    },
   },
   {
     id: 'p256',
@@ -134,8 +210,15 @@ export const CURVE_PRESETS: readonly CurvePreset[] = [
     pointP: P256_G,
     pointQ: P256_2G,
     k: '0x1E240',
+    base: {
+      G: P256_G,
+      n: '0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551',
+    },
   },
 ];
+
+/** The example the app opens on: the classroom curve E23(1, 1). */
+export const START_PRESET_ID = 'e23-1-1';
 
 /**
  * Find a preset by its identifier.

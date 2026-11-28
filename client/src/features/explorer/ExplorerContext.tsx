@@ -7,8 +7,8 @@
 import { createContext, useContext, useMemo, useReducer } from 'react';
 import type { ReactNode } from 'react';
 import {
-  CURVE_PRESETS,
   findPreset,
+  START_PRESET_ID,
   type AdditionTrace,
   type Curve,
   type MultiplicationTrace,
@@ -41,8 +41,17 @@ export interface ExplorerState {
   pointP: PointDraft;
   pointQ: PointDraft;
   k: string;
-  /** Id of the preset that filled the curve boxes, or '' once the user edits them. */
-  presetId: string;
+  /**
+   * Id of the example chosen last, kept when its values are edited, so "Reset to example"
+   * can bring it back. Which example the boxes match is worked out from p, a and b.
+   */
+  exampleId: string;
+  /**
+   * Goes up by one on every Reset and Clear all. The point list and each tab's own state
+   * belong to one generation, so pressing Reset always starts again from scratch, even when
+   * the values in the boxes do not change.
+   */
+  generation: number;
   addResult: AddOutcome | null;
   multiplyResult: MultiplyOutcome | null;
   /** Which of the two results was calculated most recently, for "explain my last result". */
@@ -71,7 +80,8 @@ const EMPTY_STATE: ExplorerState = {
   pointP: EMPTY_POINT,
   pointQ: EMPTY_POINT,
   k: '',
-  presetId: '',
+  exampleId: START_PRESET_ID,
+  generation: 0,
   addResult: null,
   multiplyResult: null,
   lastResult: null,
@@ -81,11 +91,13 @@ const EMPTY_STATE: ExplorerState = {
  * Build the state for a preset: curve, both sample points and the sample scalar.
  *
  * @param id - preset identifier.
+ * @param tab - the tab to show.
+ * @param generation - the generation number of the new state.
  * @returns the filled-in state, or the empty state for an unknown id.
  */
-function stateFromPreset(id: string, tab: ExplorerTab = 'points'): ExplorerState {
+function stateFromPreset(id: string, tab: ExplorerTab = 'points', generation = 0): ExplorerState {
   const preset = findPreset(id);
-  if (!preset) return { ...EMPTY_STATE, tab };
+  if (!preset) return { ...EMPTY_STATE, tab, generation };
   return {
     tab,
     p: preset.p,
@@ -94,18 +106,16 @@ function stateFromPreset(id: string, tab: ExplorerTab = 'points'): ExplorerState
     pointP: { x: preset.pointP[0], y: preset.pointP[1], infinity: false },
     pointQ: { x: preset.pointQ[0], y: preset.pointQ[1], infinity: false },
     k: preset.k,
-    presetId: preset.id,
+    exampleId: preset.id,
+    generation,
     addResult: null,
     multiplyResult: null,
     lastResult: null,
   };
 }
 
-/** The classroom curve E23(1, 1): the app opens on it, and "Reset" returns to it. */
-const START_PRESET = CURVE_PRESETS[0]?.id ?? '';
-
 /** The app opens on E23(1, 1) so there is a working example at once. */
-const INITIAL_STATE: ExplorerState = stateFromPreset(START_PRESET);
+const INITIAL_STATE: ExplorerState = stateFromPreset(START_PRESET_ID);
 
 /** Apply one change to the state. Pure: the same inputs always give the same result. */
 function reducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
@@ -116,7 +126,6 @@ function reducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
       return {
         ...state,
         [action.field]: action.value,
-        presetId: '',
         addResult: null,
         multiplyResult: null,
         lastResult: null,
@@ -128,12 +137,18 @@ function reducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
     case 'scalar':
       return { ...state, k: action.value };
     case 'preset':
-      // Choosing an example keeps the tab the user is working in.
-      return stateFromPreset(action.id, state.tab);
+      // Choosing an example keeps the tab the user is working in, and starts it afresh.
+      return stateFromPreset(action.id, state.tab, state.generation + 1);
     case 'clearAll':
-      return { ...EMPTY_STATE, tab: state.tab };
+      // The last example is remembered, so Reset can still bring it back.
+      return {
+        ...EMPTY_STATE,
+        tab: state.tab,
+        exampleId: state.exampleId,
+        generation: state.generation + 1,
+      };
     case 'reset':
-      return stateFromPreset(START_PRESET, state.tab);
+      return stateFromPreset(state.exampleId, state.tab, state.generation + 1);
     case 'tab':
       return { ...state, tab: action.tab };
     case 'addResult':
@@ -168,7 +183,7 @@ export interface ExplorerContextValue {
   applyPreset: (id: string) => void;
   /** Empty every box and remove every result. */
   clearAll: () => void;
-  /** Go back to the starting example, E23(1, 1) with its sample points. */
+  /** Go back to the example chosen last (E23(1, 1) at first), and remove every result. */
   reset: () => void;
   setTab: (tab: ExplorerTab) => void;
   setAddResult: (outcome: AddOutcome | null) => void;
@@ -185,7 +200,7 @@ export function ExplorerProvider({ children }: { children: ReactNode }) {
     () => checkCurve(state.p, state.a, state.b),
     [state.p, state.a, state.b],
   );
-  const listing = usePointListing(curveCheck.curve);
+  const listing = usePointListing(curveCheck.curve, state.generation);
 
   // `dispatch` never changes, so these functions are created once.
   const actions = useMemo(

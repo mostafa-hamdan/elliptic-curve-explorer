@@ -46,10 +46,12 @@ const IDLE: ListingState = { status: 'idle' };
  * Manage the point listing for a curve.
  *
  * @param curve - the current curve, or null when the inputs are not a valid curve.
+ * @param generation - the Explorer's Reset counter: a new value discards the list even
+ *        when the curve is the same.
  * @returns the listing state and the functions to start and cancel it.
  */
-export function usePointListing(curve: Curve | null): PointListing {
-  const key = curveKey(curve);
+export function usePointListing(curve: Curve | null, generation = 0): PointListing {
+  const key = `${curveKey(curve)}#${generation}`;
   // The state remembers which curve it belongs to, so a result for an old curve can
   // never be shown for a new one, not even for a single frame.
   const [stored, setStored] = useState<{ key: string; state: ListingState }>({

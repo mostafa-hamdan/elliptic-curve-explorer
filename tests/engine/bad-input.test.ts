@@ -204,10 +204,18 @@ describe('presets', () => {
     expect(ids.size).toBe(CURVE_PRESETS.length);
   });
 
-  it('lists the two classroom curves first', () => {
-    expect(CURVE_PRESETS.slice(0, 2).map((preset) => preset.id)).toEqual(['e23-1-1', 'e17-2-2']);
+  it('lists the lecture, then the textbook (classroom curves first), then the real curves', () => {
+    const groups = CURVE_PRESETS.map((preset) => preset.group);
+    // Each group is one block, in menu order.
+    expect([...new Set(groups)]).toEqual(['lecture', 'textbook', 'real']);
+    expect(groups).toEqual([...groups].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)));
+    const textbook = CURVE_PRESETS.filter((preset) => preset.group === 'textbook');
+    expect(textbook.slice(0, 2).map((preset) => preset.id)).toEqual(['e23-1-1', 'e17-2-2']);
   });
 });
+
+/** The order of the example groups in the menu. */
+const ORDER = ['lecture', 'textbook', 'real'];
 
 describe('error type', () => {
   it('carries a code, a name and a readable message', () => {

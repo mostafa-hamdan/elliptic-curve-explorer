@@ -49,14 +49,16 @@ export function ExplorerPage() {
             />
           </div>
           <div className="mt-5">
+            {/* Each Reset or Clear all gives the tabs a new key, so everything they hold
+                for themselves (page of the table, opened steps, zoom) starts afresh too. */}
             <TabPanel idPrefix="explorer" id="points" active={tab === 'points'}>
-              <PointsTab />
+              <PointsTab key={state.generation} />
             </TabPanel>
             <TabPanel idPrefix="explorer" id="add" active={tab === 'add'}>
-              <AddTab />
+              <AddTab key={state.generation} />
             </TabPanel>
             <TabPanel idPrefix="explorer" id="multiply" active={tab === 'multiply'}>
-              <MultiplyTab />
+              <MultiplyTab key={state.generation} />
             </TabPanel>
           </div>
         </Card>

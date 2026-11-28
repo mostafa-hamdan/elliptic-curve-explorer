@@ -3,7 +3,14 @@
  * they describe a valid elliptic curve. Everything else on the Explorer page works on
  * the curve defined here.
  */
-import { CURVE_PRESETS, curveName, type Curve } from '@shared/ecc/index.ts';
+import {
+  createCurve,
+  CURVE_PRESETS,
+  curveName,
+  findPreset,
+  parseInteger,
+  type Curve,
+} from '@shared/ecc/index.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout } from '../../components/ui/Callout.tsx';
 import { Card, CardHeader } from '../../components/ui/Card.tsx';
@@ -31,6 +38,39 @@ function reducedNote(name: string, field: FieldCheck, reduced: bigint | null) {
   if (field.value === null || reduced === null || field.value === reduced) return undefined;
   return `${name} ≡ ${shortNumber(reduced)} (mod p)`;
 }
+
+/** Every preset's curve, built once, to recognize an example from typed values. */
+const PRESET_CURVES = CURVE_PRESETS.map((preset) => ({
+  id: preset.id,
+  curve: createCurve(
+    parseInteger(preset.p, 'p'),
+    parseInteger(preset.a, 'a'),
+    parseInteger(preset.b, 'b'),
+  ),
+}));
+
+/**
+ * The example whose curve the boxes describe, if any. Values are compared after reduction
+ * mod p, so typing 23, 1, 24 still matches E23(1, 1).
+ *
+ * @param curve - the current curve, or null when the boxes are not a valid curve.
+ * @param preferred - the example chosen last; it wins when two examples share a curve.
+ * @returns the matching preset id, or '' for a custom curve.
+ */
+export function matchingPreset(curve: Curve | null, preferred: string): string {
+  if (curve === null) return '';
+  const same = PRESET_CURVES.filter(
+    (entry) => entry.curve.p === curve.p && entry.curve.a === curve.a && entry.curve.b === curve.b,
+  );
+  return (same.find((entry) => entry.id === preferred) ?? same[0])?.id ?? '';
+}
+
+/** The three groups of the examples menu, in order. */
+const GROUPS = [
+  { group: 'lecture', label: 'From the lecture' },
+  { group: 'textbook', label: 'From the textbook' },
+  { group: 'real', label: 'Real-world curves' },
+] as const;
 
 /** Short name for the status message: "E23(1, 1)", or "This 256-bit curve" for huge p. */
 function curveLabel(curve: Curve, bits: number | null): string {
@@ -85,9 +125,9 @@ function CurveStatus({ check }: { check: CurveCheck }) {
 /** The curve setup card shown on the left of the Explorer page. */
 export function CurvePanel() {
   const { state, curveCheck, setCurveField, applyPreset, clearAll, reset } = useExplorer();
-  const textbook = CURVE_PRESETS.filter((preset) => preset.group === 'textbook');
-  const real = CURVE_PRESETS.filter((preset) => preset.group === 'real');
-  const activePreset = CURVE_PRESETS.find((preset) => preset.id === state.presetId);
+  const matched = matchingPreset(curveCheck.curve, state.exampleId);
+  const activePreset = findPreset(matched);
+  const resetTo = findPreset(state.exampleId)?.label ?? 'the example';
 
   return (
     <Card as="section" aria-labelledby="curve-heading" className="p-5" data-tour="curve">
@@ -106,27 +146,24 @@ export function CurvePanel() {
           <SelectField
             id="curve-preset"
             label="Example curves"
-            value={state.presetId}
+            value={matched}
             onChange={(id) => {
-              // Choosing "Custom curve" keeps what is typed; it only says no example is active.
               if (id !== '') applyPreset(id);
             }}
           >
-            <option value="">Custom curve</option>
-            <optgroup label="Textbook curves">
-              {textbook.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.label}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="From class to real life">
-              {real.map((preset) => (
-                <option key={preset.id} value={preset.id}>
-                  {preset.label}
-                </option>
-              ))}
-            </optgroup>
+            {/* Only a label: shown when the boxes match no example, never chosen. */}
+            <option value="" disabled hidden>
+              Custom curve
+            </option>
+            {GROUPS.map(({ group, label }) => (
+              <optgroup key={group} label={label}>
+                {CURVE_PRESETS.filter((preset) => preset.group === group).map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </SelectField>
           {activePreset && (
             <p className="mt-1 text-note leading-snug text-muted" data-testid="preset-note">
@@ -187,7 +224,8 @@ export function CurvePanel() {
             size="sm"
             icon="reset"
             onClick={reset}
-            title="Go back to the example curve E23(1, 1) with its sample points"
+            title={`Go back to ${resetTo} with its sample points, and remove every result`}
+            data-testid="reset-example"
           >
             Reset to example
           </Button>
