@@ -26,7 +26,13 @@ export type EccErrorCode =
   /** A modulus was zero or negative, or an exponent was negative. */
   | 'BAD_ARGUMENT'
   /** p is above the limit for listing every point. */
-  | 'LIST_LIMIT';
+  | 'LIST_LIMIT'
+  /** A message cannot be turned into points, or points back into a message. */
+  | 'ENCODING'
+  /** A ciphertext block is malformed, belongs to another curve, or holds bad points. */
+  | 'CIPHERTEXT'
+  /** A key or a random value k is out of range or would weaken the encryption. */
+  | 'KEY';
 
 /** An error with a message that is safe and clear enough to show to the user. */
 export class EccError extends Error {
