@@ -25,8 +25,8 @@ const MIN_SPAN = 8;
 export interface PlotHighlight {
   label: string;
   point: Point;
-  /** Which token color to use: P is blue, Q is amber. */
-  role: 'p' | 'q';
+  /** Which token color to use: P teal, Q coral, R plum (for example a cipher point). */
+  role: 'p' | 'q' | 'r';
 }
 
 interface PointsPlotProps {
@@ -160,6 +160,7 @@ export function PointsPlot({ list, highlights, onPick }: PointsPlotProps) {
       sunken: token('--oc-sunken'),
       p: token('--oc-point-p'),
       q: token('--oc-point-q'),
+      r: token('--oc-point-r'),
       ink: token('--oc-ink'),
       surface: token('--oc-surface'),
     };
@@ -272,7 +273,7 @@ export function PointsPlot({ list, highlights, onPick }: PointsPlotProps) {
       const y = Number(highlight.point.y);
       if (!inView(x, y)) continue;
       const { px, py } = toPixel(x, y);
-      const color = highlight.role === 'p' ? colors.p : colors.q;
+      const color = colors[highlight.role];
       context.beginPath();
       context.arc(px, py, 7, 0, Math.PI * 2);
       context.fillStyle = colors.surface;

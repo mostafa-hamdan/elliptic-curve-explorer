@@ -71,6 +71,24 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     },
   })),
   {
+    name: 'encrypt-quick',
+    open: async (page) => {
+      await page.goto('/encrypt');
+      await page.getByRole('button', { name: 'Generate' }).click();
+      await page.getByLabel('Message', { exact: true }).fill('Hello from Alice');
+      await page.getByRole('button', { name: 'Encrypt', exact: true }).click();
+      await expect(page.getByTestId('ciphertext')).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: 'encrypt-learn',
+    open: async (page) => {
+      await page.goto('/encrypt');
+      await page.getByTestId('lecture-example').click();
+      await expect(page.getByTestId('decryption-steps')).toBeVisible();
+    },
+  },
+  {
     name: 'guest-save',
     open: async (page) => {
       await openExplorer(page);

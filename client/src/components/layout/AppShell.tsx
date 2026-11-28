@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { cx } from '../../lib/cx.ts';
-import { EXPLORER_PATH, HOME_PATH, ISSUES_URL } from '../../lib/paths.ts';
+import { ENCRYPT_PATH, EXPLORER_PATH, HOME_PATH, ISSUES_URL } from '../../lib/paths.ts';
 import { AccountNotices } from '../../features/account/AccountNotices.tsx';
 import { AssistantPanel } from '../../features/assistant/AssistantPanel.tsx';
 import { useAuth } from '../../features/auth/AuthContext.tsx';
@@ -24,6 +24,7 @@ import { Logo } from './Logo.tsx';
 /** Pages listed in the top bar, in order. */
 export const NAV_ITEMS: ReadonlyArray<{ to: string; label: string }> = [
   { to: EXPLORER_PATH, label: 'Explorer' },
+  { to: ENCRYPT_PATH, label: 'Encrypt' },
   { to: '/learn', label: 'Learn' },
   { to: '/practice', label: 'Practice' },
   { to: '/help', label: 'Help' },

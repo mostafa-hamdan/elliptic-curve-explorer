@@ -336,3 +336,17 @@ describe('writing points', () => {
     expect(publicKeyWarning(E67, publicKeyOf(E67, 3n))).toBeNull();
   });
 });
+
+describe('a single number with Koblitz (the lecture’s K = 10)', () => {
+  it('round-trips every m that fits on E179(2, 7)', () => {
+    const domain = domainOf('lecture-e179-2-7');
+    const nB = randomPrivateKey(domain);
+    const PB = publicKeyOf(domain, nB);
+    for (let m = 0n; (m + 1n) * 10n < 179n; m += 1n) {
+      const Pm = koblitzEncode(domain.curve, m, 10n).point;
+      const [pair] = encryptPoints(domain, PB, [Pm]);
+      const back = decryptPoint(domain.curve, nB, pair!.C1, pair!.C2).Pm;
+      expect(decodeMessage({ method: 'number', K: 10n }, [back])).toBe(m.toString());
+    }
+  });
+});

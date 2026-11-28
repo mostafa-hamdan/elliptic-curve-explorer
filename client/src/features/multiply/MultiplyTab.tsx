@@ -84,10 +84,15 @@ function RowDetail({ curve, trace, row }: RowDetailProps) {
 interface MultiplyTableProps {
   curve: Curve;
   trace: MultiplicationTrace;
+  /** Name of the point being multiplied, shown as "5P" or "5G" (P by default). */
+  base?: string;
 }
 
-/** The double-and-add table, one row per bit of k, read from the left. */
-function MultiplyTable({ curve, trace }: MultiplyTableProps) {
+/**
+ * The double-and-add table, one row per bit of k, read from the left. Also used by the
+ * encryption steps (kG, kPB, nB·C1).
+ */
+export function MultiplyTable({ curve, trace, base = 'P' }: MultiplyTableProps) {
   // Only one row is open at a time, which keeps a 256-row table manageable.
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -97,7 +102,7 @@ function MultiplyTable({ curve, trace }: MultiplyTableProps) {
     <div className="relative max-h-[560px] overflow-auto rounded-lg border border-line">
       <table className="w-full border-collapse text-sm" data-testid="multiply-table">
         <caption className="sr-only">
-          Double-and-add table for {plain(trace.k)} times P, one row per bit
+          Double-and-add table for {plain(trace.k)} times {base}, one row per bit
         </caption>
         <thead className="sticky top-0 z-10">
           <tr className="bg-sunken text-left text-xs font-medium tracking-wide text-muted uppercase">
@@ -143,7 +148,8 @@ function MultiplyTable({ curve, trace }: MultiplyTableProps) {
                     {pointText(row.result, true)}
                   </td>
                   <td className="px-3 py-2 font-mono text-note wrap-anywhere text-ink-soft">
-                    {shortNumber(row.multiple)}P
+                    {shortNumber(row.multiple)}
+                    {base}
                   </td>
                   <td className="px-3 py-2 text-right">
                     <button

@@ -16,6 +16,7 @@ import { AccountPage } from './pages/AccountPage.tsx';
 import { RecoverPage } from './pages/auth/RecoverPage.tsx';
 import { SignInPage } from './pages/auth/SignInPage.tsx';
 import { SignUpPage } from './pages/auth/SignUpPage.tsx';
+import { EncryptPage } from './pages/EncryptPage.tsx';
 import { ExplorerPage } from './pages/ExplorerPage.tsx';
 import { HelpPage } from './pages/HelpPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
@@ -40,6 +41,7 @@ export function App() {
                   <Route element={<AppShell />}>
                     <Route index element={<LandingPage />} />
                     <Route path="explorer" element={<ExplorerPage />} />
+                    <Route path="encrypt" element={<EncryptPage />} />
                     <Route path="learn" element={<LearnPage />} />
                     <Route path="learn/:topic" element={<LearnTopicPage />} />
                     <Route path="practice" element={<PracticePage />} />

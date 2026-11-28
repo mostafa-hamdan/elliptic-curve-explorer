@@ -10,6 +10,9 @@ export const HOME_PATH = '/';
 /** The Explorer: curve setup, points, addition and multiplication. */
 export const EXPLORER_PATH = '/explorer';
 
+/** Encrypting and decrypting text with EC ElGamal. */
+export const ENCRYPT_PATH = '/encrypt';
+
 /** The public source code repository. */
 export const REPO_URL = 'https://github.com/mostafa-hamdan/elliptic-curve-explorer';
 
