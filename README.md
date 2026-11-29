@@ -10,8 +10,8 @@ hand: the slope, the modular inverse by the extended Euclidean algorithm, x₃ a
 the double-and-add table. It works on classroom curves such as E23(1, 1) and on the real
 256-bit curves secp256k1 and NIST P-256.
 
-**Live version:** coming with the hosted deployment (the app runs fully on your own
-computer in the meantime, see below).
+**Live version:** <https://oncurve-iota.vercel.app> (free hosting on Vercel with a Turso
+database; the app also runs fully on your own computer, see below).
 
 ![The OnCurve landing page with the chord-and-tangent picture](docs/screenshots/landing-light.jpg)
 
