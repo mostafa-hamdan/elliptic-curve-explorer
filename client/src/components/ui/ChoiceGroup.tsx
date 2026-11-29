@@ -36,7 +36,7 @@ export function ChoiceGroup<Id extends string>({
             <label
               key={option.id}
               className={cx(
-                'relative flex h-9 min-w-14 flex-1 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors',
+                'relative flex h-9 min-w-14 flex-1 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
                 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
                 checked ? 'bg-surface text-primary shadow-card' : 'text-ink-soft hover:text-ink',
               )}

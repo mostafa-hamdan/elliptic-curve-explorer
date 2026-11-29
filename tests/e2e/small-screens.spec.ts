@@ -65,6 +65,16 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
       await expect(page.getByTestId('decryption-steps')).toBeVisible();
     },
   },
+  {
+    name: 'encrypt-lab',
+    open: async (page) => {
+      await page.goto('/encrypt');
+      await page.getByText('Tampering lab', { exact: true }).click();
+      await page.getByTestId('lab-send-one-k').click();
+      await page.getByTestId('lab-recover').click();
+      await expect(page.getByTestId('lab-recovered')).toBeVisible();
+    },
+  },
   { name: 'learn', open: async (page) => void (await page.goto('/learn')) },
   { name: 'practice', open: async (page) => void (await page.goto('/practice')) },
   { name: 'help', open: async (page) => void (await page.goto('/help')) },

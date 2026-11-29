@@ -6,6 +6,12 @@ All changes a user can see are listed here, newest first.
 
 ### Added
 
+- A tampering lab on the Encrypt page: Alice sends "PAY 10" on E179(2, 7) and you play Eve
+  without the private key. Edit a pair, add a point D to C2, turn "PAY 10" into "PAY 90" from
+  the known text, drop, repeat or reorder pairs, forge a new message with the public key,
+  and read everything when one k was reused. Bob's screen shows what he decrypts, with no
+  warning, and the lab ends with the lesson: ElGamal hides content but not changes, so real
+  systems add ECDSA or authenticated encryption as in ECIES.
 - A real-number view in the Explorer (All points → Picture → Real numbers): drag P and Q
   along the curve, see the chord or tangent, −R, the reflection to R and the vertical line to
   O, with live coordinates, signed a and b, zoom and pan. It includes the lecture example

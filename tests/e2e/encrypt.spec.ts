@@ -172,3 +172,58 @@ test.describe('the Encrypt page', () => {
     }
   });
 });
+
+test.describe('the tampering lab (E)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/encrypt');
+    await page.getByText('Tampering lab', { exact: true }).click();
+    await expect(page.getByTestId('tamper-lesson')).toContainText('ECDSA');
+    await page.getByTestId('lab-send').click();
+    await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY 10');
+  });
+
+  test('turns PAY 10 into PAY 90 without the key, and Bob gets no warning', async ({ page }) => {
+    await page.getByTestId('lab-swap').click();
+    await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY 90');
+    await expect(page.getByTestId('lab-no-warning')).toBeVisible();
+    await expect(page.getByTestId('lab-log')).toContainText('from “1” to “9”');
+    await page.getByRole('button', { name: 'Undo Eve’s changes' }).click();
+    await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY 10');
+  });
+
+  test('drops, repeats and reorders pairs', async ({ page }) => {
+    await page.getByRole('button', { name: 'Repeat pair 5' }).click();
+    await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY 110');
+    await page.getByRole('button', { name: 'Drop pair 5' }).click();
+    await page.getByRole('button', { name: 'Drop pair 5' }).click();
+    await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY 0');
+    await page.getByRole('button', { name: 'Move pair 5 up' }).click();
+    await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY0 ');
+  });
+
+  test('edits a pair by hand and adds a point D to C2', async ({ page }) => {
+    await page.getByRole('button', { name: 'Edit pair 1' }).click();
+    await page.getByLabel('C2', { exact: true }).fill('(1, 1)');
+    await page.getByRole('button', { name: 'Save' }).click();
+    // (1, 1) is not on the curve, so the edit is refused with the reason.
+    await expect(page.getByRole('alert')).toContainText('is not a point of this curve');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    await page.getByTestId('lab-shift').click();
+    await expect(page.getByTestId('lab-bob-reads')).not.toHaveText('PAY 10');
+    await expect(page.getByTestId('lab-log')).toContainText('to C2 of pair 1');
+  });
+
+  test('reads the whole message when one k was reused', async ({ page }) => {
+    await expect(page.getByTestId('lab-one-k')).toHaveCount(0);
+    await page.getByTestId('lab-send-one-k').click();
+    await expect(page.getByTestId('lab-one-k')).toBeVisible();
+    await page.getByTestId('lab-recover').click();
+    await expect(page.getByTestId('lab-recovered')).toHaveText('Eve reads: PAY 10');
+  });
+
+  test('replaces the message with a forged one', async ({ page }) => {
+    await page.getByTestId('lab-forge').click();
+    await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY 99');
+  });
+});
