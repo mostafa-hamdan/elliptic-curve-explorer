@@ -107,10 +107,11 @@ setup. An account is optional: every calculation works as a guest.
   recovery codes, signed-in sessions (end any or all), recent activity, delete the account.
   How each protection works is in [SECURITY.md](SECURITY.md).
 
-|                                                                                   |                                                                       |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| ![All points with the plot and the table](client/public/screens/points-light.jpg) | ![Point addition with every step](client/public/screens/add-dark.jpg) |
-| ![A 256-bit multiplication](client/public/screens/multiply-light.jpg)             | ![Practice mode](client/public/screens/practice-dark.jpg)             |
+|                                                                                   |                                                                                               |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| ![All points with the plot and the table](client/public/screens/points-light.jpg) | ![Point addition with every step](client/public/screens/add-dark.jpg)                         |
+| ![A 256-bit multiplication](client/public/screens/multiply-light.jpg)             | ![Practice mode](client/public/screens/practice-dark.jpg)                                     |
+| ![The real-number view with the lecture example](docs/screenshots/real-light.jpg) | ![Manipulate: PAY 10 changed to PAY 90 without the key](docs/screenshots/manipulate-dark.jpg) |
 
 The pictures are taken from the running app by `npx tsx scripts/capture-screens.ts`.
 

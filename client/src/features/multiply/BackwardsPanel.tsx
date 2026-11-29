@@ -10,6 +10,7 @@ import {
   add,
   bitLength,
   discreteLog,
+  LIST_POINTS_MAX_P,
   multiply,
   textToPoint,
   type AffinePoint,
@@ -71,6 +72,8 @@ export function BackwardsPanel({ curve, P, k, initialQ }: BackwardsPanelProps) {
   } | null>(null);
   const [race, setRace] = useState<{ fast: string; slow: string } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // Trying every multiple makes sense only on curves small enough to list.
+  const searchable = curve.p <= LIST_POINTS_MAX_P;
 
   function findK() {
     setProblem(null);
@@ -144,19 +147,28 @@ export function BackwardsPanel({ curve, P, k, initialQ }: BackwardsPanelProps) {
           one equals Q: the discrete logarithm problem.
         </p>
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <InputField
-          label="Q"
-          value={qText}
-          onChange={setQText}
-          placeholder="(x, y)"
-          className="w-48"
-          testId="dlog-q"
-        />
-        <Button onClick={findK} data-testid="dlog-find">
-          Find k by trying
-        </Button>
-      </div>
+      {searchable ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <InputField
+            label="Q"
+            value={qText}
+            onChange={setQText}
+            placeholder="(x, y)"
+            className="w-48"
+            testId="dlog-q"
+          />
+          <Button onClick={findK} data-testid="dlog-find">
+            Find k by trying
+          </Button>
+        </div>
+      ) : (
+        <p className="text-note text-ink-soft" data-testid="dlog-hopeless">
+          On a curve this large there is nothing to try here: P has about p ≈ 2^
+          {curve.p.toString(2).length} multiples, so even a billion tries a second would take{' '}
+          {describeDuration((Number(curve.p) / 1e9) * 1000)}. The race below shows why the forward
+          direction is fast all the same.
+        </p>
+      )}
       {search && (
         <div className="space-y-2" data-testid="dlog-result">
           <p className={`text-sm font-medium ${search.found ? 'text-success' : 'text-ink'}`}>

@@ -51,7 +51,12 @@ export function KeyExchangeCard({ setting }: { setting: EncryptSetting }) {
             className="min-w-0 flex-1"
             testId="ecdh-a"
           />
-          <Button onClick={() => setAText(randomPrivateKey(domain).toString())}>Generate</Button>
+          <Button
+            aria-label="Random secret for Alice"
+            onClick={() => setAText(randomPrivateKey(domain).toString())}
+          >
+            Random
+          </Button>
         </div>
         <div className="flex items-end gap-2">
           <InputField
@@ -62,7 +67,12 @@ export function KeyExchangeCard({ setting }: { setting: EncryptSetting }) {
             className="min-w-0 flex-1"
             testId="ecdh-b"
           />
-          <Button onClick={() => setBText(randomPrivateKey(domain).toString())}>Generate</Button>
+          <Button
+            aria-label="Random secret for Bob"
+            onClick={() => setBText(randomPrivateKey(domain).toString())}
+          >
+            Random
+          </Button>
         </div>
       </div>
       {problem && (

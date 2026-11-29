@@ -145,6 +145,31 @@ async function captureTheme(browser: Browser, theme: 'light' | 'dark'): Promise<
   await scrollToTop(page, '[role="tablist"]');
   await shoot(page, 'multiply', theme);
 
+  // The real-number view with the lecture example, for the README.
+  await page.getByLabel('Example curves').selectOption({ label: 'E23(1, 1)' });
+  await page.getByRole('tab', { name: 'All points' }).click();
+  await page.getByRole('button', { name: 'Find all points' }).click();
+  await page.getByText('Real numbers', { exact: true }).click();
+  await page.getByTestId('real-lecture').click();
+  await scrollToTop(page, '[data-testid="explorer-real"]');
+  await shoot(page, 'real', theme, DOCS);
+
+  // Encrypt "PAY 10", change it to "PAY 90" without the key, decrypt both: for the README.
+  await page.goto(`${BASE}/encrypt`);
+  await page.getByLabel('Curve', { exact: true }).selectOption({ label: 'E179(2, 7)' });
+  await page.getByRole('button', { name: 'Generate' }).click();
+  await page.getByLabel('Message', { exact: true }).fill('PAY 10');
+  await page.getByRole('button', { name: 'Encrypt', exact: true }).click();
+  await page.getByTestId('manipulate-this').click();
+  await page.getByTestId('manipulate-known').fill('1');
+  await page.getByTestId('manipulate-chosen').fill('9');
+  await page.getByLabel('Pair', { exact: true }).first().selectOption('4');
+  await page.getByTestId('manipulate-replace').click();
+  await page.getByTestId('manipulate-decrypt').click();
+  await page.getByTestId('manipulate-comparison').waitFor();
+  await scrollToTop(page, '#manipulate-replace-heading');
+  await shoot(page, 'manipulate', theme, DOCS);
+
   // Practice and Learn.
   await page.goto(`${BASE}/practice`);
   await page.getByRole('heading', { level: 1, name: 'Practice' }).waitFor();

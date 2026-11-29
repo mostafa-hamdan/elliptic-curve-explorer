@@ -37,14 +37,15 @@ test.describe('the discrete logarithm and ECDH (F)', () => {
     await expect(panel.getByTestId('race-slow')).toContainText('estimated from 20,000');
     await expect(panel.getByTestId('race-slow')).toContainText('years');
     await expect(panel.getByTestId('race-slow')).toContainText('256-bit k');
+    await expect(panel.getByTestId('dlog-hopeless')).toContainText('years');
   });
 
   test('ECDH gives Alice and Bob the same point', async ({ page }) => {
     await page.goto('/encrypt');
     await page.getByRole('button', { name: 'Jump to Key exchange' }).click();
     const card = page.getByTestId('ecdh');
-    await card.getByRole('button', { name: 'Generate' }).first().click();
-    await card.getByRole('button', { name: 'Generate' }).last().click();
+    await card.getByRole('button', { name: 'Random secret for Alice' }).click();
+    await card.getByRole('button', { name: 'Random secret for Bob' }).click();
     const alice = await card.getByTestId('ecdh-alice').textContent();
     expect(alice).toMatch(/^0[23][0-9a-f]{64}$/);
     await expect(card.getByTestId('ecdh-bob')).toHaveText(alice!);
