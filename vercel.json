@@ -3,7 +3,5 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "npx tsx scripts/vercel-build.mjs",
-  "regions": [
-    "iad1"
-  ]
+  "regions": ["iad1"]
 }
