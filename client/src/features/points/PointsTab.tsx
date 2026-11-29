@@ -4,7 +4,7 @@
  * can be chosen as P or Q.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { hasseCheck, LIST_POINTS_MAX_P, type Point } from '@shared/ecc/index.ts';
+import { hasseCheck, LIST_POINTS_MAX_P, type Curve, type Point } from '@shared/ecc/index.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout } from '../../components/ui/Callout.tsx';
 import { CardHeader } from '../../components/ui/Card.tsx';
@@ -19,6 +19,8 @@ import { useExplorer } from '../explorer/ExplorerContext.tsx';
 import { PointBadge } from '../explorer/PointInput.tsx';
 import { checkPoint } from '../explorer/validation.ts';
 import { PointsPlot, type PlotHighlight } from './PointsPlot.tsx';
+import { ChoiceGroup } from '../../components/ui/ChoiceGroup.tsx';
+import { RealViewOfCurve } from '../real/RealCurveView.tsx';
 import { fileStem, pointsCsv } from '../export/csv.ts';
 import { ResultActions } from '../export/ResultActions.tsx';
 import type { PointList } from './usePointListing.ts';
@@ -270,6 +272,12 @@ export function PointsTab() {
           second. A curve over this p has roughly p points, far too many to compute or display.
           Adding points and multiplying by a scalar still work for this curve.
         </Callout>
+        <section aria-labelledby="real-shape-heading" className="space-y-3">
+          <h3 id="real-shape-heading" className="text-base font-semibold text-ink">
+            The same equation over the real numbers
+          </h3>
+          <RealViewOfCurve key={curveKeyOf(curve)} curve={curve} testId="explorer-real" />
+        </section>
       </div>
     );
   }
@@ -322,6 +330,8 @@ interface PointsResultProps extends PointsTableProps {
 function PointsResult({ list, selectedP, selectedQ, highlights, onSelect }: PointsResultProps) {
   const total = BigInt(list.count + 1);
   const hasse = hasseCheck(list.curve.p, total);
+  // The plot shows the points mod p; the other picture is the same equation over the reals.
+  const [picture, setPicture] = useState<'mod' | 'real'>('mod');
 
   return (
     <div className="space-y-4" data-testid="points-result">
@@ -381,13 +391,32 @@ function PointsResult({ list, selectedP, selectedQ, highlights, onSelect }: Poin
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <PointsPlot
-          // A new curve starts with the whole field in view.
-          key={`${list.curve.p}:${list.curve.a}:${list.curve.b}`}
-          list={list}
-          highlights={highlights}
-          onPick={onSelect}
-        />
+        <div className="min-w-0 space-y-3">
+          <ChoiceGroup
+            legend="Picture"
+            options={[
+              { id: 'mod', label: 'Points mod p' },
+              { id: 'real', label: 'Real numbers' },
+            ]}
+            value={picture}
+            onChange={setPicture}
+          />
+          {picture === 'mod' ? (
+            <PointsPlot
+              // A new curve starts with the whole field in view.
+              key={curveKeyOf(list.curve)}
+              list={list}
+              highlights={highlights}
+              onPick={onSelect}
+            />
+          ) : (
+            <RealViewOfCurve
+              key={curveKeyOf(list.curve)}
+              curve={list.curve}
+              testId="explorer-real"
+            />
+          )}
+        </div>
         <PointsTable
           // A new list starts again from page 1.
           key={`${list.curve.p}:${list.curve.a}:${list.curve.b}:${list.elapsedMs}`}
@@ -399,6 +428,11 @@ function PointsResult({ list, selectedP, selectedQ, highlights, onSelect }: Poin
       </div>
     </div>
   );
+}
+
+/** A key that changes with the curve, so a picture starts afresh for a new curve. */
+function curveKeyOf(curve: Curve): string {
+  return `${curve.p}:${curve.a}:${curve.b}`;
 }
 
 /** Text for the "selected" line: the point, O, or a dash when nothing valid is chosen. */

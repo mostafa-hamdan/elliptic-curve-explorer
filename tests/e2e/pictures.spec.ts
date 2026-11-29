@@ -203,3 +203,90 @@ test.describe('Learn page', () => {
     expect(cells[1]?.split('=').pop()?.trim()).toBe(cells[2]?.split('=').pop()?.trim());
   });
 });
+
+test.describe('real-number view and the line mod p (C)', () => {
+  test('the Explorer draws the curve over the reals, with the lecture example', async ({
+    page,
+  }) => {
+    await openExplorer(page);
+    await findAllPoints(page);
+    await page.getByText('Real numbers', { exact: true }).click();
+    const real = page.getByTestId('explorer-real');
+    await expect(real).toBeVisible();
+    // E23(1, 1) is drawn as y² = x³ + x + 1.
+    await expect(real.getByTestId('real-a')).toHaveValue('1');
+    await expect(real.getByTestId('real-b')).toHaveValue('1');
+
+    await real.getByTestId('real-lecture').click();
+    await expect(real.getByTestId('real-p')).toHaveText('(2, 9)');
+    await expect(real.getByTestId('real-q')).toHaveText('(3, 10)');
+    await expect(real.getByTestId('real-lambda')).toHaveText('1');
+    await expect(real.getByTestId('real-sum')).toHaveText('(−4, −3)');
+
+    await real.getByTestId('real-double-r').click();
+    await expect(real.getByTestId('real-p')).toHaveText('(−4, −3)');
+    await expect(real.getByTestId('real-lambda')).toHaveText('−8');
+    await expect(real.getByTestId('real-sum')).toHaveText('(72, 611)');
+    // The window was fitted, so nothing is outside it.
+    await expect(real.getByTestId('real-outside')).toHaveCount(0);
+  });
+
+  test('P can be dragged along the curve, and P + (−P) gives a vertical line to O', async ({
+    page,
+  }) => {
+    await page.goto('/learn');
+    const real = page.getByTestId('real-curve');
+    await real.scrollIntoViewIfNeeded();
+    const before = await real.getByTestId('real-p').textContent();
+    const handle = (await real.getByTestId('real-handle-p').boundingBox())!;
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2 + 60, handle.y + handle.height / 2, {
+      steps: 5,
+    });
+    await page.mouse.up();
+    await expect(real.getByTestId('real-p')).not.toHaveText(before ?? '');
+
+    // Same x for P and Q, opposite halves: the sum is O.
+    await real.getByLabel('x of P').fill('1');
+    await real.getByLabel('x of Q').fill('1');
+    await real.getByLabel('Q below the x-axis').check();
+    await expect(real.getByTestId('real-sum')).toHaveText('O');
+    await expect(real.getByText('meets the curve again at O')).toBeVisible();
+  });
+
+  test('the Add tab draws the line mod p through P, Q and −R, and can hide it', async ({
+    page,
+  }) => {
+    await openExplorer(page);
+    await openTab(page, 'Add points');
+    await page.getByRole('button', { name: 'Calculate P + Q' }).click();
+    const picture = page.getByTestId('add-mod-line');
+    // On E23(1, 1), the line through (3, 10) and (9, 7) is y ≡ 11x + 0 (mod 23).
+    await expect(picture.getByTestId('add-mod-line-equation')).toHaveText('y ≡ 11x + 0');
+    await expect(picture.getByTestId('mod-sum')).toHaveText('(17, 20)');
+    const lines = picture.locator('svg circle.stroke-primary');
+    await expect(lines).toHaveCount(23);
+    await picture.getByLabel('Show the line').uncheck();
+    await expect(lines).toHaveCount(0);
+  });
+
+  test('a 256-bit curve shows its shape rescaled and no line mod p', async ({ page }) => {
+    await openExplorer(page);
+    await choosePreset(page, 'NIST P-256');
+    await expect(page.getByTestId('points-limit')).toBeVisible();
+    const real = page.getByTestId('explorer-real');
+    await expect(real.getByTestId('real-rescaled')).toContainText('not the curve’s points');
+    await openTab(page, 'Add points');
+    await page.getByRole('button', { name: 'Calculate P + Q' }).click();
+    await expect(page.getByTestId('add-mod-line-off')).toBeVisible();
+  });
+
+  test('a coefficient like 4 mod 5 is drawn as −1, as in the lecture', async ({ page }) => {
+    await openExplorer(page);
+    await setCurve(page, '5', '2', '4');
+    await findAllPoints(page);
+    await page.getByText('Real numbers', { exact: true }).click();
+    await expect(page.getByTestId('explorer-real').getByTestId('real-b')).toHaveValue('-1');
+  });
+});

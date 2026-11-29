@@ -183,3 +183,125 @@ export function pointNear(
   const y = Math.sqrt(Math.max(0, rhs(a, b, chosen)));
   return { x: chosen, y: upper ? y : -y };
 }
+
+/** A window onto the real plane: the x and y ranges that are visible. */
+export interface RealView {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}
+
+/**
+ * The leftmost x where the curve exists: the smallest real root of x³ + ax + b (every
+ * cubic has at least one). Left of it x³ + ax + b < 0, so the curve has no points there.
+ *
+ * Bound used: every root satisfies |x| ≤ 1 + max(|a|, |b|) (Cauchy's bound).
+ *
+ * @param a - coefficient a.
+ * @param b - coefficient b.
+ * @returns the root.
+ */
+export function leftmostRoot(a: number, b: number): number {
+  const bound = 1 + Math.max(Math.abs(a), Math.abs(b));
+  const steps = 4000;
+  const step = (2 * bound) / steps;
+  let previous = -bound;
+  for (let index = 1; index <= steps; index += 1) {
+    const x = -bound + index * step;
+    if (rhs(a, b, x) >= 0) return bisectRoot(a, b, previous, x);
+    previous = x;
+  }
+  return bound;
+}
+
+/**
+ * Coefficients small enough to draw. A curve with huge a or b (a 256-bit curve, say) has
+ * the same shape as y² = x³ + (a/t²)x + b/t³ for any t > 0: put x = t·u and y = t^1.5·v
+ * and divide by t³. So the picture keeps the shape and only the axes are rescaled.
+ *
+ * Formula: t = max(√(|a|/4), ∛(|b|/4)), used only when |a| or |b| is above 1000.
+ *
+ * @param a - coefficient a (any size).
+ * @param b - coefficient b (any size).
+ * @returns the coefficients to draw, and whether they were rescaled.
+ */
+export function drawableCoefficients(
+  a: number,
+  b: number,
+): { a: number; b: number; rescaled: boolean } {
+  if (Math.abs(a) <= 1000 && Math.abs(b) <= 1000) return { a, b, rescaled: false };
+  const t = Math.max(Math.sqrt(Math.abs(a) / 4), Math.cbrt(Math.abs(b) / 4));
+  // Rounded so the boxes show tidy numbers; the shape does not change visibly.
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return { a: round(a / (t * t)), b: round(b / (t * t * t)), rescaled: true };
+}
+
+/**
+ * A window that shows the start of the curve and every given point, with a margin.
+ *
+ * @param a - coefficient a.
+ * @param b - coefficient b.
+ * @param points - points that must be visible (the point at infinity is skipped).
+ * @returns the window.
+ */
+export function fitView(a: number, b: number, points: RealPoint[]): RealView {
+  const root = leftmostRoot(a, b);
+  const shown = points.filter((point): point is { x: number; y: number } => point !== null);
+  let xMin = Math.min(root, ...shown.map((point) => point.x));
+  let xMax = Math.max(root + 3, ...shown.map((point) => point.x));
+  const width = xMax - xMin;
+  xMin -= width * 0.12;
+  xMax += width * 0.12;
+  // Tall enough for the curve at the right edge and for every point.
+  const reach = Math.max(
+    Math.sqrt(Math.max(0, rhs(a, b, xMax))) * 0.9,
+    ...shown.map((point) => Math.abs(point.y) * 1.15),
+    1,
+  );
+  return { xMin, xMax, yMin: -reach, yMax: reach };
+}
+
+/**
+ * A number for the screen: whole numbers exactly (2, 9, −4, 611), others with up to three
+ * decimals, and very large or small ones in scientific notation.
+ *
+ * @param value - the number.
+ * @returns the text, with a real minus sign.
+ */
+export function formatReal(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  const rounded = Math.round(value);
+  const text =
+    Math.abs(value - rounded) < 1e-9 * Math.max(1, Math.abs(value))
+      ? String(rounded)
+      : Math.abs(value) >= 1e6 || Math.abs(value) < 1e-3
+        ? value.toExponential(3)
+        : String(Number(value.toFixed(3)));
+  return text.replace('-', '−');
+}
+
+/**
+ * A round step between axis numbers, so there are about five across a range.
+ *
+ * @param range - the length of the visible axis (any positive size).
+ * @returns 1, 2 or 5 times a power of ten.
+ */
+export function realTickStep(range: number): number {
+  const raw = range / 5;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const scaled = raw / magnitude;
+  return (scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 5 ? 5 : 10) * magnitude;
+}
+
+/**
+ * The signed version of a coefficient mod p, for the real picture: b = p − 1 is drawn as
+ * −1, which is what the lecture writes (E5(2, −1) is the same curve as E5(2, 4)).
+ *
+ * @param value - the reduced coefficient, 0 … p − 1.
+ * @param p - the prime.
+ * @returns value, or value − p when that is closer to zero.
+ */
+export function signedCoefficient(value: bigint, p: bigint): bigint {
+  return value > p / 2n ? value - p : value;
+}

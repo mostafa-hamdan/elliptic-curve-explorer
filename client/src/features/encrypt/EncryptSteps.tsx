@@ -22,6 +22,7 @@ import { Collapsible } from '../../components/ui/Collapsible.tsx';
 import { cx } from '../../lib/cx.ts';
 import { pointText, shortNumber } from '../../lib/format.ts';
 import { AdditionSteps } from '../add/AdditionSteps.tsx';
+import { MOD_LINE_MAX_P, ModLineView } from '../add/ModLineView.tsx';
 import { MultiplyTable } from '../multiply/MultiplyTab.tsx';
 import { PointsPlot, type PlotHighlight } from '../points/PointsPlot.tsx';
 import type { PointList } from '../points/usePointListing.ts';
@@ -126,7 +127,15 @@ function AddWorking({
   labels: { p: string; q: string; r: string };
 }) {
   const trace = useMemo(() => addWithSteps(curve, first, second), [curve, first, second]);
-  return <AdditionSteps curve={curve} trace={trace} labels={labels} />;
+  return (
+    <div className="space-y-4">
+      {/* On a classroom-size curve the chord-and-reflect picture comes first. */}
+      {curve.p <= MOD_LINE_MAX_P && (
+        <ModLineView curve={curve} trace={trace} labels={labels} testId="encrypt-mod-line" />
+      )}
+      <AdditionSteps curve={curve} trace={trace} labels={labels} />
+    </div>
+  );
 }
 
 /** The curve's points with G, the message points and the cipher points marked. */

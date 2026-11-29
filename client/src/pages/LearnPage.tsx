@@ -10,7 +10,7 @@ import { createCurve, multiply, type AffinePoint } from '@shared/ecc/index.ts';
 import { Card } from '../components/ui/Card.tsx';
 import { ModLinePlot } from '../features/learn/ModLinePlot.tsx';
 import { LEARN_TOPICS } from '../features/learn/topics.tsx';
-import { RealCurvePlot } from '../features/learn/RealCurvePlot.tsx';
+import { RealCurveView } from '../features/real/RealCurveView.tsx';
 import { pointText } from '../lib/format.ts';
 import { EXPLORER_PATH } from '../lib/paths.ts';
 import { usePageTitle } from '../lib/usePageTitle.ts';
@@ -123,7 +123,7 @@ export function LearnPage() {
         <div className="grid gap-6 xl:grid-cols-2">
           <div className="min-w-0">
             <h3 className="mb-3 text-base font-semibold text-ink">Over the real numbers</h3>
-            <RealCurvePlot />
+            <RealCurveView initialA={-1} initialB={1} />
           </div>
           <div className="min-w-0">
             <h3 className="mb-3 text-base font-semibold text-ink">Mod p, on E23(1, 1)</h3>

@@ -6,6 +6,14 @@ All changes a user can see are listed here, newest first.
 
 ### Added
 
+- A real-number view in the Explorer (All points → Picture → Real numbers): drag P and Q
+  along the curve, see the chord or tangent, −R, the reflection to R and the vertical line to
+  O, with live coordinates, signed a and b, zoom and pan. It includes the lecture example
+  y² = x³ + 73 with (2, 9) + (3, 10) = (−4, −3), and "Double R" for (72, 611). Curves too
+  large to list show their shape, rescaled and marked as not to scale.
+- The Add tab draws the addition mod p: the line y ≡ λx + c wrapping around the square,
+  −R and the reflection to R, with a "Show the line" switch. The same picture appears on the
+  Learn page and in the encryption working on small curves.
 - "Confirm it's you": changing the password, turning two-factor authentication on or off,
   making new recovery codes and deleting the account now ask for the password (and a code
   when 2FA is on) in one dialog, then allow security changes for 10 minutes in that

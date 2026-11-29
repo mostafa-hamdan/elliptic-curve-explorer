@@ -14,6 +14,7 @@ import {
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout } from '../../components/ui/Callout.tsx';
 import { CardHeader } from '../../components/ui/Card.tsx';
+import { ModLineView } from './ModLineView.tsx';
 import { pointText } from '../../lib/format.ts';
 import { useAuth } from '../auth/AuthContext.tsx';
 import { useExplorer } from '../explorer/ExplorerContext.tsx';
@@ -217,6 +218,10 @@ export function AddTab() {
               <strong className="font-semibold">Calculate P + Q</strong> to update it.
             </Callout>
           )}
+          <div className="rounded-xl border border-line p-4" data-testid="add-picture">
+            <h3 className="mb-3 text-base font-semibold text-ink">The picture mod p</h3>
+            <ModLineView curve={result.curve} trace={result.trace} testId="add-mod-line" />
+          </div>
           <div className="rounded-xl border border-line p-4">
             <h3 className="mb-3 text-base font-semibold text-ink">Step-by-step working</h3>
             <AdditionSteps curve={result.curve} trace={result.trace} />

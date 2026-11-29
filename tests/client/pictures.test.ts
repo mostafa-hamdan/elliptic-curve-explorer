@@ -1,17 +1,25 @@
 /**
- * Tests for the math behind the pictures: the real-number curve and its chord rule, the
- * plot's zoom limits and tick spacing, and the list of multiples used by the animation.
+ * Tests for the math behind the pictures: the real-number curve and its chord rule (with
+ * the lecture example), rescaling large curves, the wrapped line mod p, the plot's zoom
+ * limits and tick spacing, and the list of multiples used by the animation.
  */
 import { describe, expect, it } from 'vitest';
 import { createCurve, multiply } from '@shared/ecc/index.ts';
 import {
   bisectRoot,
   curvePieces,
+  drawableCoefficients,
+  fitView,
+  formatReal,
   isSingularReal,
+  leftmostRoot,
   pointNear,
   realAdd,
+  realTickStep,
   rhs,
+  signedCoefficient,
 } from '../../client/src/features/learn/realCurve.ts';
+import { wrappedSegments } from '../../client/src/features/add/ModLineView.tsx';
 import {
   MAX_MULTIPLES,
   multiplesOf,
@@ -160,4 +168,95 @@ describe('labels of the multiples', () => {
       }
     }
   });
+});
+
+describe('real-number view (C)', () => {
+  it('reproduces the lecture example y² = x³ + 73 exactly', () => {
+    const P = { x: 2, y: 9 };
+    const Q = { x: 3, y: 10 };
+    const sum = realAdd(0, P, Q);
+    expect(sum.lambda).toBe(1);
+    expect(sum.sum).toEqual({ x: -4, y: -3 });
+    expect(sum.third).toEqual({ x: -4, y: 3 });
+    // Doubling (−4, −3): the tangent has slope −8 and 2P = (72, 611).
+    const doubled = realAdd(0, sum.sum, sum.sum);
+    expect(doubled.lambda).toBe(-8);
+    expect(doubled.sum).toEqual({ x: 72, y: 611 });
+  });
+
+  it('finds where the curve starts', () => {
+    expect(leftmostRoot(0, 73)).toBeCloseTo(-Math.cbrt(73), 9);
+    // x³ − 2x has three roots; the leftmost is −√2.
+    expect(leftmostRoot(-2, 0)).toBeCloseTo(-Math.SQRT2, 9);
+  });
+
+  it('rescales huge coefficients without changing the shape', () => {
+    expect(drawableCoefficients(-1, 1)).toEqual({ a: -1, b: 1, rescaled: false });
+    // P-256: a = −3 and a 77-digit b.
+    const b = 4.105836372515214e76;
+    const drawn = drawableCoefficients(-3, b);
+    expect(drawn.rescaled).toBe(true);
+    expect(Math.abs(drawn.b)).toBeCloseTo(4, 2);
+    // Same shape: the invariant a³/b² is unchanged by x → t·x, y → t^1.5·y.
+    const t = Math.cbrt(b / drawn.b);
+    expect(drawn.a).toBeCloseTo(-3 / (t * t), 9);
+  });
+
+  it('fits a window around the curve and every point', () => {
+    const view = fitView(0, 73, [{ x: -4, y: -3 }, { x: 72, y: 611 }, null]);
+    expect(view.xMin).toBeLessThan(-4);
+    expect(view.xMax).toBeGreaterThan(72);
+    expect(view.yMax).toBeGreaterThan(611);
+    expect(view.yMin).toBeLessThan(-611);
+  });
+
+  it('formats numbers for the screen', () => {
+    expect(formatReal(611)).toBe('611');
+    expect(formatReal(-4)).toBe('−4');
+    expect(formatReal(1.0483)).toBe('1.048');
+    expect(formatReal(2.0000000000001)).toBe('2');
+    expect(formatReal(1234567.5)).toBe('1.235e+6');
+    expect(realTickStep(10)).toBe(2);
+    expect(realTickStep(700)).toBe(200);
+    expect(realTickStep(0.5)).toBeCloseTo(0.1, 12);
+  });
+
+  it('reads a coefficient mod p as a signed number', () => {
+    expect(signedCoefficient(4n, 5n)).toBe(-1n);
+    expect(signedCoefficient(2n, 5n)).toBe(2n);
+    expect(signedCoefficient(0n, 23n)).toBe(0n);
+  });
+});
+
+describe('the wrapped line mod p (C)', () => {
+  for (const [p, lambda, c] of [
+    [23n, 11n, 0n],
+    [23n, 12n, 5n],
+    [97n, 1n, 96n],
+    [17n, 0n, 3n],
+  ] as const) {
+    it(`tiles the square exactly for p = ${p}, λ = ${lambda}, c = ${c}`, () => {
+      const segments = wrappedSegments(lambda, c, p);
+      const size = Number(p);
+      const slope = Number(lambda > p / 2n ? lambda - p : lambda);
+      let covered = 0;
+      for (const segment of segments) {
+        covered += segment.x2 - segment.x1;
+        for (const [x, y] of [
+          [segment.x1, segment.y1],
+          [segment.x2, segment.y2],
+        ] as const) {
+          // Inside the square, and on a copy of y = λ(x − ½) + c + ½ shifted by a multiple of p.
+          expect(x).toBeGreaterThanOrEqual(0);
+          expect(x).toBeLessThanOrEqual(size);
+          expect(y).toBeGreaterThanOrEqual(-1e-9);
+          expect(y).toBeLessThanOrEqual(size + 1e-9);
+          const shift = (slope * (x - 0.5) + Number(c) + 0.5 - y) / size;
+          expect(Math.abs(shift - Math.round(shift))).toBeLessThan(1e-9);
+        }
+      }
+      // Each x has exactly one point of the line mod p, so the pieces cover the width once.
+      expect(covered).toBeCloseTo(size, 9);
+    });
+  }
 });

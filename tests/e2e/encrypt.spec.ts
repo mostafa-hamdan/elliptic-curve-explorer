@@ -43,6 +43,11 @@ test.describe('the Encrypt page', () => {
     // The working opens on demand.
     await steps.getByRole('button', { name: /C2 = Pm \+ kPB/ }).click();
     await expect(steps.getByText('Which rule applies').first()).toBeVisible();
+    // On this small curve the working starts with the chord-and-reflect picture mod 67.
+    const picture = steps.getByTestId('encrypt-mod-line');
+    await expect(picture).toBeVisible();
+    await expect(picture.getByTestId('mod-sum')).toHaveText('(21, 44)');
+    await expect(picture.getByText('C2 = Pm + kPB')).toBeVisible();
   });
 
   test('Quick mode on P-256: text in any language, there and back', async ({ page }) => {
