@@ -16,3 +16,4 @@ export * from './encoding.ts';
 export * from './elgamal.ts';
 export * from './message.ts';
 export * from './ciphertext.ts';
+export * from './dlog.ts';

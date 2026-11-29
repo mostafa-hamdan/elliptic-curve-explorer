@@ -6,6 +6,10 @@ All changes a user can see are listed here, newest first.
 
 ### Added
 
+- The Multiply tab can go backwards: find k from P and Q by trying P, 2P, 3P, … (the
+  lecture's E23(9, 17) example gives k = 9), and measure double-and-add against adding P
+  k − 1 times, estimated in years for a 256-bit k.
+- Key exchange (ECDH) on the Encrypt page: Alice and Bob reach the same point aB = bA.
 - A fifth Learn ECC topic, "Encryption with ECC": keys, encrypting and decrypting the lecture
   example on E67(2, 3), Koblitz encoding, and what ElGamal does not protect.
 - Help, the landing FAQ, the Limitations page, the tour, README and SECURITY.md now cover the

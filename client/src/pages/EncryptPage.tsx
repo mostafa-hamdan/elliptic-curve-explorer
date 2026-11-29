@@ -46,6 +46,7 @@ import {
   type DecryptionResult,
   type EncryptionResult,
 } from '../features/encrypt/EncryptSteps.tsx';
+import { KeyExchangeCard } from '../features/encrypt/KeyExchangeCard.tsx';
 import { ManipulateTool } from '../features/encrypt/ManipulateTool.tsx';
 import { TamperLab } from '../features/encrypt/TamperLab.tsx';
 import {
@@ -455,6 +456,7 @@ export function EncryptPage() {
               ['encrypt-heading', 'Encrypt'],
               ['manipulate-heading', 'Manipulate'],
               ['decrypt-heading', 'Decrypt'],
+              ['ecdh-heading', 'Key exchange'],
             ] as const
           ).map(([target, label]) => (
             <Button
@@ -962,6 +964,22 @@ export function EncryptPage() {
               </div>
             </Card>
           )}
+
+          {/* ---------- Key exchange ---------- */}
+          <Card as="section" aria-labelledby="ecdh-heading" className="p-5">
+            <CardHeader
+              id="ecdh-heading"
+              title="6. Key exchange (ECDH)"
+              description="Agree on a shared secret point over an open channel, on the same curve and base point."
+            />
+            <div className="mt-4">
+              {setting && !setting.problem ? (
+                <KeyExchangeCard key={setting.id} setting={setting} />
+              ) : (
+                <p className="text-sm text-ink-soft">Choose a valid curve in card 1 first.</p>
+              )}
+            </div>
+          </Card>
         </>
       )}
     </div>

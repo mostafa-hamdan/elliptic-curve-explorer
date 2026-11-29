@@ -27,6 +27,7 @@ import { useExplorer } from '../explorer/ExplorerContext.tsx';
 import { PointInput } from '../explorer/PointInput.tsx';
 import { ResultHeader } from '../explorer/ResultHeader.tsx';
 import { checkPoint, checkScalar, pointProblem } from '../explorer/validation.ts';
+import { BackwardsPanel } from './BackwardsPanel.tsx';
 import { MultiplesAnimation } from './MultiplesAnimation.tsx';
 import { multiplySummary } from './summary.ts';
 import { fileStem, multiplyCsv } from '../export/csv.ts';
@@ -423,6 +424,21 @@ export function MultiplyTab() {
           key={`${result.trace.k}:${pointText(result.trace.p)}`}
           curve={result.curve}
           trace={result.trace}
+        />
+      )}
+
+      {curve && checkP.point && (
+        <BackwardsPanel
+          // A new curve or P starts the panel afresh.
+          key={`${curve.p}:${curve.a}:${curve.b}:${pointText(checkP.point)}`}
+          curve={curve}
+          P={checkP.point}
+          k={checkK.value}
+          initialQ={
+            state.pointQ.infinity || !state.pointQ.x.trim() || !state.pointQ.y.trim()
+              ? ''
+              : `(${state.pointQ.x.trim()}, ${state.pointQ.y.trim()})`
+          }
         />
       )}
     </div>

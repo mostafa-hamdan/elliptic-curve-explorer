@@ -62,12 +62,15 @@ setup. An account is optional: every calculation works as a guest.
   the line y ≡ λx + c wrapping around the square through P, Q and −R.
 - **Multiply a point** by any scalar up to 1024 bits with the double-and-add table; any
   row opens to show its own working. An animation walks P, 2P, 3P, … back to O.
+  Going backwards, it finds k from P and Q by trying (the discrete logarithm), and it
+  times double-and-add against repeated addition.
 
 - **Encrypt** page (EC ElGamal, in the browser only): Bob's keys, text encoded as points
   (Koblitz on large curves, a point table on classroom curves), encryption to a ciphertext
   you can copy or download, and decryption. **Manipulate** changes any ciphertext without
   the key (edit C1 or C2, add a point D, replace known text, drop, repeat or reorder pairs)
-  and decrypts the original and the changed version side by side. A guided lab tells the
+  and decrypts the original and the changed version side by side. Key exchange (ECDH)
+  shows Alice and Bob reaching the same point. A guided lab tells the
   "PAY 10 → PAY 90" story and the reused-k attack.
 
 **Learning**
