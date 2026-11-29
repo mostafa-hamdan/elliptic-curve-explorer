@@ -9,7 +9,7 @@ import { Card } from '../components/ui/Card.tsx';
 import { Icon } from '../components/ui/Icon.tsx';
 import { useExplorer } from '../features/explorer/ExplorerContext.tsx';
 import { LEARN_TOPICS, findTopic } from '../features/learn/topics.tsx';
-import { EXPLORER_PATH } from '../lib/paths.ts';
+import { ENCRYPT_PATH, EXPLORER_PATH } from '../lib/paths.ts';
 import { usePageTitle } from '../lib/usePageTitle.ts';
 import { NotFoundPage } from './NotFoundPage.tsx';
 
@@ -27,9 +27,13 @@ export function LearnTopicPage() {
   const previous = LEARN_TOPICS[index - 1];
   const next = LEARN_TOPICS[index + 1];
 
-  /** Load this topic's example curve and open the matching Explorer tab. */
+  /** Load this topic's example curve and open the matching Explorer tab (or the Encrypt page). */
   function tryIt() {
     if (!topic) return;
+    if (topic.opens === 'encrypt') {
+      navigate(ENCRYPT_PATH);
+      return;
+    }
     explorer.applyPreset(topic.preset);
     if (topic.scalar !== undefined) explorer.setScalar(topic.scalar);
     explorer.setTab(topic.tab);
@@ -58,11 +62,13 @@ export function LearnTopicPage() {
         <div className="min-w-0">
           <p className="font-semibold text-ink">Try it yourself</p>
           <p className="text-sm text-muted">
-            Opens this example in the Explorer, with every step shown.
+            {topic.opens === 'encrypt'
+              ? 'Opens the Encrypt page: press Lecture example for this exact calculation.'
+              : 'Opens this example in the Explorer, with every step shown.'}
           </p>
         </div>
         <Button variant="primary" icon="play" onClick={tryIt}>
-          Open in the Explorer
+          {topic.opens === 'encrypt' ? 'Open the Encrypt page' : 'Open in the Explorer'}
         </Button>
       </Card>
 

@@ -11,7 +11,7 @@ test.describe('landing page', () => {
     await expect(page).toHaveTitle('OnCurve · Elliptic Curve Explorer');
     for (const name of [
       'The three operations, fully worked',
-      'Four short reads',
+      'Five short reads',
       'From a curve to a worked answer',
       'Careful with your account, honest about its limits',
       'Questions and answers',
@@ -87,7 +87,7 @@ test.describe('landing page', () => {
 });
 
 test.describe('Learn ECC topics', () => {
-  test('the four topics are linked from the landing page and from each other', async ({ page }) => {
+  test('the five topics are linked from the landing page and from each other', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: /What is an elliptic curve\?/ }).click();
     await expect(page).toHaveURL(/\/learn\/elliptic-curves$/);
@@ -95,12 +95,17 @@ test.describe('Learn ECC topics', () => {
     await expect(page.getByTestId('learn-topic')).toContainText('E23(1, 1) has 28 points');
 
     const pager = page.getByTestId('topic-pager');
-    for (const title of ['Point addition', 'Scalar multiplication', 'ECC in real life']) {
+    for (const title of [
+      'Point addition',
+      'Scalar multiplication',
+      'ECC in real life',
+      'Encryption with ECC',
+    ]) {
       await pager.getByRole('link', { name: new RegExp(title) }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     }
     await page.getByRole('link', { name: 'Learn ECC' }).click();
-    await expect(page.getByRole('heading', { name: 'Four short reads' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Five short reads' })).toBeInViewport();
   });
 
   test('the worked examples match the engine and open in the Explorer', async ({ page }) => {

@@ -41,7 +41,7 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
     target: 'find-points',
     tab: 'points',
     title: 'Find every point',
-    body: 'This runs in the background with a progress bar. You get a table, the count with Hasse’s bound, and a plot where you can hover over a point, zoom, and click to choose it as P or Q.',
+    body: 'This runs in the background with a progress bar. You get a table, the count with Hasse’s bound, and a plot where you can hover over a point, zoom, and click to choose it as P or Q. Switch the picture to Real numbers to see the same equation over the reals, where P + Q is a chord and a reflection.',
   },
   {
     target: 'add-points',
@@ -60,6 +60,11 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
     tab: 'multiply',
     title: 'Multiply by a scalar',
     body: 'Enter k and get the double-and-add table: one row per bit, and any row opens to show its own working. This works for 256-bit numbers too.',
+  },
+  {
+    target: 'nav',
+    title: 'Encrypt, manipulate, decrypt',
+    body: 'The Encrypt page encrypts text with EC ElGamal, decrypts it with the private key, and lets you change a ciphertext without the key, to see what ElGamal does not protect. It opens as a working tool; Learn mode adds every step.',
   },
   {
     target: 'nav',

@@ -48,6 +48,30 @@ const HOW_TO: ReadonlyArray<{ title: string; steps: ReactNode[] }> = [
       'Press Animate multiples to watch P, 2P, 3P, … run until they return to O.',
     ],
   },
+  {
+    title: 'See the curve over the real numbers',
+    steps: [
+      'In All points, after the list appears, set Picture to Real numbers.',
+      'Drag P and Q along the curve, or type their x. The chord (or tangent) meets the curve at −R; its mirror image is R.',
+      'Press Lecture example for y² = x³ + 73, then Double R. On the Add tab, the same picture mod p shows the line wrapping around.',
+    ],
+  },
+  {
+    title: 'Encrypt and decrypt a message',
+    steps: [
+      'Open Encrypt, choose a curve and press Generate for Bob’s keys.',
+      'Type a message and press Encrypt. Copy or download the ciphertext, or press Send to Bob.',
+      'In Decrypt, paste a ciphertext and the private key nB, then press Decrypt.',
+    ],
+  },
+  {
+    title: 'Manipulate a ciphertext',
+    steps: [
+      'Press Manipulate it under a ciphertext, or paste any ciphertext into Manipulate and press Load.',
+      'Edit a C1 or C2, add a point D, replace text you know with text you choose, or drop, repeat and reorder pairs. No key is needed.',
+      'Press Decrypt both to see the original and the changed message side by side, with the changes marked.',
+    ],
+  },
 ];
 
 /** Frequently asked questions, each with a short answer. */
@@ -96,6 +120,16 @@ const QUESTIONS: ReadonlyArray<{ question: string; answer: ReactNode }> = [
     question: 'What does "has changed since this result was calculated" mean?',
     answer:
       'Results are calculated when you press the button, not while you type. If you edit P, Q or k afterwards, the old result stays on screen with this note, so you never mistake it for the answer to the new values.',
+  },
+  {
+    question: 'Why could someone change my encrypted message?',
+    answer:
+      'EC ElGamal hides what a message says, but nothing in it shows a change: anyone can add a point to C2 or move pairs around, and the decryption still succeeds. Real systems add a signature (ECDSA) or use authenticated encryption, as ECIES does. Try it in Encrypt → Manipulate.',
+  },
+  {
+    question: 'Why must I know a whole chunk to replace text on P-256?',
+    answer:
+      'On large curves one point carries up to 31 bytes of text. Replacing text means taking that point out and putting another in, so the attacker must know everything the point holds, and the new text must have the same number of bytes.',
   },
   {
     question: 'Is my work saved?',

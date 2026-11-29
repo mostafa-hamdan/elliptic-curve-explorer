@@ -1,6 +1,6 @@
 /**
  * The short "Learn ECC" topic pages linked from the landing page: what an elliptic curve
- * is, point addition, scalar multiplication, and ECC in real life. Each worked example is
+ * is, point addition, scalar multiplication, ECC in real life, and encryption with ECC. Each worked example is
  * computed by the engine when the page loads, never typed in by hand, so the text and the
  * Explorer always agree.
  */
@@ -8,6 +8,10 @@ import type { ReactNode } from 'react';
 import {
   addWithSteps,
   createCurve,
+  decryptPoint,
+  encryptPoint,
+  koblitzEncode,
+  publicKeyOf,
   findPreset,
   hasseCheck,
   listPoints,
@@ -33,6 +37,8 @@ export interface LearnTopic {
   tab: 'points' | 'add' | 'multiply';
   /** The scalar k to fill in, when the example uses a different one from the preset. */
   scalar?: string;
+  /** Open the Encrypt page instead of the Explorer for "Try it yourself". */
+  opens?: 'encrypt';
   /** The page body. */
   body: () => ReactNode;
 }
@@ -61,6 +67,23 @@ const ALICE_PUBLIC = multiply(E17, ALICE, G17);
 const BOB_PUBLIC = multiply(E17, BOB, G17);
 const SHARED_A = multiply(E17, ALICE, BOB_PUBLIC);
 const SHARED_B = multiply(E17, BOB, ALICE_PUBLIC);
+
+// The lecture's EC ElGamal example: E67(2, 3), G = (2, 22) of order 14, nB = 4, Pm = (24, 26), k = 2.
+const E67 = createCurve(67n, 2n, 3n);
+const G67: AffinePoint = { x: 2n, y: 22n };
+const N67 = 14n;
+const NB67 = 4n;
+const PM67: AffinePoint = { x: 24n, y: 26n };
+const K67 = 2n;
+const DOMAIN67 = { curve: E67, G: G67, n: N67 };
+const PB67 = publicKeyOf(DOMAIN67, NB67);
+const ENCRYPTED67 = encryptPoint(DOMAIN67, PB67, PM67, K67);
+const DECRYPTED67 = decryptPoint(E67, NB67, ENCRYPTED67.C1, ENCRYPTED67.C2);
+
+// Koblitz's lecture example: m = 5 with K = 10 on E179(2, 7).
+const M_KOBLITZ = 5n;
+const K_KOBLITZ = 10n;
+const KOBLITZ = koblitzEncode(createCurve(179n, 2n, 7n), M_KOBLITZ, K_KOBLITZ);
 
 const SECP = findPreset('secp256k1');
 const P256 = findPreset('p256');
@@ -451,6 +474,92 @@ export const LEARN_TOPICS: readonly LearnTopic[] = [
           Both curves are presets in the Explorer, under “From class to real life”. Adding and
           multiplying work there with full 256-bit numbers, 78 digits long; only listing every point
           is limited to small p.
+        </p>
+      </>
+    ),
+  },
+  {
+    slug: 'encryption-with-ecc',
+    title: 'Encryption with ECC',
+    summary:
+      'EC ElGamal, as in the lecture: Bob publishes PB = nB·G, Alice sends {kG, Pm + kPB}, and only Bob can remove the mask. Plus how text becomes points, and what this does not protect.',
+    preset: 'lecture-e67-2-3',
+    tab: 'multiply',
+    opens: 'encrypt',
+    body: () => (
+      <>
+        <Sub>Keys</Sub>
+        <p>
+          Everyone agrees on a curve and a base point G of order n. Bob picks a private key nB, a
+          secret number with 1 ≤ nB &lt; n, and publishes PB = nB·G. The lecture example uses E67(2,
+          3) with G = {pointText(G67)} of order {plain(N67)}:
+        </p>
+        <Working
+          rows={[
+            ['Private key', `nB = ${plain(NB67)}`],
+            ['Public key', `PB = nB·G = ${pointText(PB67)}`],
+          ]}
+        />
+
+        <Sub>Encrypting a message point</Sub>
+        <p>
+          To send a point Pm, Alice picks a fresh random k and sends the pair {'{C1, C2}'}. C1 lets
+          Bob rebuild the mask; C2 is the message with the mask added:
+        </p>
+        <Formula>C1 = kG · C2 = Pm + kPB</Formula>
+        <Working
+          rows={[
+            ['Message point', `Pm = ${pointText(PM67)}, k = ${plain(K67)}`],
+            ['C1 = kG', pointText(ENCRYPTED67.C1)],
+            ['Mask kPB', pointText(ENCRYPTED67.kPB)],
+            ['C2 = Pm + kPB', pointText(ENCRYPTED67.C2)],
+          ]}
+        />
+
+        <Sub>Decrypting</Sub>
+        <p>
+          Bob multiplies C1 by his key: nB·C1 = nB·kG = k·PB, exactly the mask Alice added. He
+          subtracts it, which means adding its negative, (x, p − y):
+        </p>
+        <Formula>Pm = C2 − nB·C1</Formula>
+        <Working
+          rows={[
+            ['nB·C1', pointText(DECRYPTED67.mask)],
+            ['−nB·C1', pointText(DECRYPTED67.negMask)],
+            ['C2 + (−nB·C1)', pointText(DECRYPTED67.Pm)],
+          ]}
+        />
+        <p>
+          Someone who sees PB, C1 and C2 would need nB or k to remove the mask, which is the
+          discrete logarithm problem again.
+        </p>
+
+        <Sub>Turning text into points</Sub>
+        <p>
+          ElGamal encrypts points, so text must become points first. Koblitz’s method turns a number
+          m into x = mK + j, trying j = 0, 1, 2, … until x³ + ax + b is a square mod p. The lecture
+          example on E179(2, 7) with m = {plain(M_KOBLITZ)} and K = {plain(K_KOBLITZ)}:
+        </p>
+        <Working
+          rows={KOBLITZ.tries.map((attempt) => [
+            `j = ${attempt.j}`,
+            `x = ${plain(attempt.x)}: ${attempt.square ? 'a square, so the point is ' + pointText(KOBLITZ.point) : 'not a square'}`,
+          ])}
+        />
+        <p>
+          Bob reads m back as ⌊x / K⌋. On large curves a whole chunk of text (31 bytes on a 256-bit
+          curve) becomes one number; on classroom curves the app can instead give each character its
+          own point from the sorted list of points.
+        </p>
+
+        <Sub>What it does not protect</Sub>
+        <p>
+          A new k for every point matters: with one k, every mask is the same, and one known
+          character reveals all the others. And ElGamal hides what a message says, but not whether
+          it was changed: anyone can add a point to C2, replace a known chunk, or drop and reorder
+          pairs, and Bob decrypts the result without any warning. Real systems add a signature
+          (ECDSA) or use authenticated encryption, as ECIES does with an ECDH key and AES-GCM. The
+          Encrypt page’s Manipulate card lets you try every one of these changes.
         </p>
       </>
     ),

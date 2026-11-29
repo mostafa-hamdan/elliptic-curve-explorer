@@ -3,9 +3,10 @@
  * limit, each with the reason. A stated limit is better than a surprise.
  */
 import type { ReactNode } from 'react';
-import { LIST_POINTS_MAX_P, MAX_FIELD_BITS } from '@shared/ecc/index.ts';
+import { LIST_POINTS_MAX_P, MAX_FIELD_BITS, MAX_MESSAGE_LENGTH } from '@shared/ecc/index.ts';
 import { Callout } from '../components/ui/Callout.tsx';
 import { Card } from '../components/ui/Card.tsx';
+import { TABLE_MAX_P } from '../features/encrypt/setting.ts';
 import { SCATTER_MAX_P } from '../features/points/PointsPlot.tsx';
 import { grouped } from '../lib/format.ts';
 import { usePageTitle } from '../lib/usePageTitle.ts';
@@ -85,6 +86,22 @@ const LIMITATIONS: Limitation[] = [
         The calculations are written to be read and followed, not to resist attacks. In particular
         they are not constant-time, so the time a multiplication takes depends on the scalar, which
         a real attacker could measure.
+      </>
+    ),
+  },
+  {
+    title: 'Encryption',
+    limit: (
+      <>
+        EC ElGamal only, for messages up to {MAX_MESSAGE_LENGTH} characters. The one-character point
+        table needs p ≤ {grouped(TABLE_MAX_P)}; larger curves use Koblitz chunks.
+      </>
+    ),
+    reason: (
+      <>
+        It is the scheme from the lecture, shown as it is: it hides a message but does not detect
+        changes, which the Manipulate card demonstrates. There are no signatures (ECDSA) or
+        authenticated encryption (ECIES), and nothing here is hardened for real secrets.
       </>
     ),
   },

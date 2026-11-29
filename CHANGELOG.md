@@ -6,6 +6,10 @@ All changes a user can see are listed here, newest first.
 
 ### Added
 
+- A fifth Learn ECC topic, "Encryption with ECC": keys, encrypting and decrypting the lecture
+  example on E67(2, 3), Koblitz encoding, and what ElGamal does not protect.
+- Help, the landing FAQ, the Limitations page, the tour, README and SECURITY.md now cover the
+  Encrypt page, Manipulate and the real-number view.
 - The Encrypt page opens as a working tool (Tool mode) with Encrypt, Manipulate and Decrypt
   each one click away; Learn mode and the guided lab are optional.
 - Manipulate works on any ciphertext, just encrypted or pasted: edit C1 or C2, add a point D

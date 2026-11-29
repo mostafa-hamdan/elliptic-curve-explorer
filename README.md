@@ -56,15 +56,26 @@ setup. An account is optional: every calculation works as a guest.
 - **Find all points** for p up to 200,000: runs in the background with a progress bar,
   then shows the count with Hasse's bound, a paged table, and an interactive plot (hover
   for coordinates, click to choose P or Q, zoom and drag; a density view for large p).
-- **Add two points** (and doubling) with every step written out.
+  The picture switches to the **real numbers**: drag P and Q along the curve and see the
+  chord, −R and the reflection, with the lecture example y² = x³ + 73.
+- **Add two points** (and doubling) with every step written out, and the picture mod p:
+  the line y ≡ λx + c wrapping around the square through P, Q and −R.
 - **Multiply a point** by any scalar up to 1024 bits with the double-and-add table; any
   row opens to show its own working. An animation walks P, 2P, 3P, … back to O.
 
+- **Encrypt** page (EC ElGamal, in the browser only): Bob's keys, text encoded as points
+  (Koblitz on large curves, a point table on classroom curves), encryption to a ciphertext
+  you can copy or download, and decryption. **Manipulate** changes any ciphertext without
+  the key (edit C1 or C2, add a point D, replace known text, drop, repeat or reorder pairs)
+  and decrypts the original and the changed version side by side. A guided lab tells the
+  "PAY 10 → PAY 90" story and the reused-k attack.
+
 **Learning**
 
-- **Learn ECC** topics: four short reads (what an elliptic curve is, point addition,
-  scalar multiplication, ECC in real life with P-256 and secp256k1), each with a worked
-  example computed by the engine and a button that opens it in the Explorer.
+- **Learn ECC** topics: five short reads (what an elliptic curve is, point addition,
+  scalar multiplication, ECC in real life with P-256 and secp256k1, and encryption with
+  ECC), each with a worked example computed by the engine and a button that opens it in
+  the app.
 - **Learn** page: the curve over the real numbers with the chord-and-reflect picture, next
   to the same addition mod p; double-and-add; why ECC is secure, with a key exchange worked
   out by the engine.
@@ -115,6 +126,9 @@ Stated openly, and also on the app's Limitations page:
   all users together (20 an hour per user); after that the offline helper answers.
 - An account's email address is only its sign-in name: it is never verified and the app
   never sends email. Lost passwords are reset with recovery codes.
+- Encryption is EC ElGamal only, for messages up to 1,000 characters; the one-character
+  point table needs p ≤ 20,000. ElGamal does not detect changes (the app shows this on
+  purpose), and nothing here is meant for real secrets.
 
 ## Turning on the assistant's AI mode (optional)
 

@@ -328,3 +328,18 @@ test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode
     await expect(page.getByTestId('tamper-lab')).toBeVisible();
   });
 });
+
+test('the Learn topic "Encryption with ECC" shows the lecture example and opens the page', async ({
+  page,
+}) => {
+  await page.goto('/learn/encryption-with-ecc');
+  const topic = page.getByTestId('learn-topic');
+  await expect(topic).toContainText('PB = nB·G');
+  await expect(topic).toContainText('(13, 45)');
+  await expect(topic).toContainText('(21, 44)');
+  await expect(topic).toContainText('(24, 26)');
+  await expect(topic).toContainText('(51, 11)');
+  await page.getByRole('button', { name: 'Open the Encrypt page' }).click();
+  await expect(page).toHaveURL(/\/encrypt$/);
+  await expect(page.getByTestId('encrypt-mode').getByLabel('Tool', { exact: true })).toBeChecked();
+});

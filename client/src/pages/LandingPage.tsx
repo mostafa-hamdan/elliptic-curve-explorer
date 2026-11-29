@@ -383,11 +383,11 @@ export function LandingPage() {
 
       {/* ---------- Learn ECC ---------- */}
       <Band id="learn" labelledBy="learn-title">
-        <SectionHead id="learn-title" eyebrow="Learn ECC" title="Four short reads">
+        <SectionHead id="learn-title" eyebrow="Learn ECC" title="Five short reads">
           The ideas behind elliptic curve cryptography, each with a worked example you can open in
-          the Explorer.
+          the app.
         </SectionHead>
-        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
           {LEARN_TOPICS.map((topic, index) => (
             <li key={topic.slug} className="min-w-0">
               <Link
@@ -514,6 +514,12 @@ export function LandingPage() {
           <Question q="Can I use it to make real keys?">
             No. It is built to show the math clearly, not to resist side-channel attacks such as
             timing attacks. Use a well-reviewed cryptography library for anything real.
+          </Question>
+          <Question q="Can I encrypt a real message with it?">
+            You can encrypt, decrypt and change messages with EC ElGamal on the Encrypt page, on
+            classroom curves or on P-256, all in your browser. It is a teaching tool: ElGamal alone
+            does not detect changes, and the code is not hardened, so do not use it for real
+            secrets.
           </Question>
           <Question q="Does it work offline?">
             Yes, apart from the assistant’s AI mode, which needs the internet. The built-in offline
