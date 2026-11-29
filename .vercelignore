@@ -1,14 +1,15 @@
 # Files the Vercel command-line tool must never upload when deploying from this folder:
-# local secrets, private notes, the local database and build or test output. (A deploy
-# from GitHub only ever sees committed files.)
+# local secrets, private notes, the local database, editor and tool settings, and build or
+# test output. (A deploy from GitHub only ever sees committed files.)
 .env
 .env.*
 !.env.example
 *.local.md
+# Every hidden folder at the top: local tool and editor settings, the Vercel link, Git.
+/.*/
 data/
 node_modules/
 dist/
 test-results/
 playwright-report/
 review-screens/
-.vercel/
