@@ -57,6 +57,7 @@ interface AuthContextValue {
   signIn: (email: string, password: string, code?: string) => Promise<SignInOutcome>;
   /** Create an account; returns the recovery codes to show once. */
   signUp: (email: string, password: string) => Promise<string[]>;
+  /** Sign out; never throws (when the server cannot be reached, the session is re-read). */
   signOut: () => Promise<void>;
   /** Reset a lost password with a recovery code (and sign in). */
   recover: (email: string, recoveryCode: string, newPassword: string) => Promise<void>;
@@ -188,11 +189,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await api('POST', '/api/auth/signout');
+    try {
+      await api('POST', '/api/auth/signout');
+    } catch {
+      // The request did not get through: the server is down, or the browser dropped it
+      // because the page is being left (Firefox does that). Ask again who is signed in,
+      // so the screen shows the truth either way. Never throws, so callers need no catch.
+      await refresh();
+      return;
+    }
     setUser(null);
     setCodesLeft(null);
     setConfirmedUntil(null);
-  }, []);
+  }, [refresh]);
 
   const recover = useCallback(
     async (email: string, recoveryCode: string, newPassword: string) => {

@@ -4,6 +4,11 @@ All changes a user can see are listed here, newest first.
 
 ## Unreleased
 
+### Fixed
+
+- Signing out no longer leaves an uncaught error in the console when the browser drops the
+  request (Firefox does when you leave the page at once); the session is re-read instead.
+
 ### Added
 
 - The Multiply tab can go backwards: find k from P and Q by trying P, 2P, 3P, … (the
