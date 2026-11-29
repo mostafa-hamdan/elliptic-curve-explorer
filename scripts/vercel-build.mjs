@@ -117,6 +117,8 @@ writeFileSync(
       // Fastify reads the request body itself.
       shouldAddHelpers: false,
       maxDuration: 60,
+      // Run next to the Turso database (AWS us-east-1), so each query is a short hop.
+      regions: ['iad1'],
     },
     null,
     2,
