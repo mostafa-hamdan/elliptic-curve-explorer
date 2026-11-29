@@ -237,7 +237,7 @@ describe.each(PROVIDERS)('the same rules with %s', (name, build) => {
 });
 
 describe('OpenAI requests', () => {
-  it('uses the model, low effort, the scope prompt, six strict tools and no storage', async () => {
+  it('uses the model, low effort, the scope prompt, eight strict tools and no storage', async () => {
     const { provider, requests } = scriptedOpenAi([{ text: 'ok' }]);
     const browser = await signedIn(provider);
     await browser.request('POST', '/api/assistant', { ...ASK, context: 'Curve E23(1, 1)' });
@@ -246,7 +246,7 @@ describe('OpenAI requests', () => {
     expect(request.reasoning).toEqual({ effort: 'low' });
     expect(request.instructions).toBe(SYSTEM_PROMPT);
     expect(request.store).toBe(false);
-    expect(request.tools).toHaveLength(6);
+    expect(request.tools).toHaveLength(8);
     expect(JSON.stringify(request.input)).toContain('My current work in OnCurve: Curve E23(1, 1)');
   });
 
@@ -413,7 +413,7 @@ describe('the real OpenAI SDK against a fake network', () => {
 });
 
 describe('both tool formats', () => {
-  it('offers the same six tools with strict schemas', () => {
+  it('offers the same eight tools with strict schemas', () => {
     const names = ASSISTANT_TOOLS.map((tool) => tool.name);
     expect(names).toEqual([
       'check_curve',
@@ -421,6 +421,8 @@ describe('both tool formats', () => {
       'add_points',
       'multiply_point',
       'point_order',
+      'elgamal_encrypt',
+      'elgamal_decrypt',
       'modular_inverse',
     ]);
     expect(anthropicTools().map((tool) => tool.name)).toEqual(names);

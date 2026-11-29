@@ -10,6 +10,8 @@ import {
   add,
   addWithSteps,
   createCurve,
+  decryptPoint,
+  encryptPoint,
   inverseTrace,
   isEccError,
   isPrime,
@@ -17,6 +19,7 @@ import {
   makePoint,
   multiplyWithSteps,
   parseInteger,
+  publicKeyOf,
   singularityValue,
   type Curve,
   type Point,
@@ -118,6 +121,43 @@ export const ASSISTANT_TOOLS: AssistantToolDefinition[] = [
       type: 'object',
       properties: { ...curveFields, px: numberText, py: numberText },
       required: ['p', 'a', 'b', 'px', 'py'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'elgamal_encrypt',
+    description:
+      "EC ElGamal encryption of one message point Pm with base point G, Bob's private key nB and a chosen k: returns PB = nB·G, C1 = kG, the mask kPB and C2 = Pm + kPB.",
+    parameters: {
+      type: 'object',
+      properties: {
+        ...curveFields,
+        gx: numberText,
+        gy: numberText,
+        nB: numberText,
+        mx: numberText,
+        my: numberText,
+        k: numberText,
+      },
+      required: ['p', 'a', 'b', 'gx', 'gy', 'nB', 'mx', 'my', 'k'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'elgamal_decrypt',
+    description:
+      "EC ElGamal decryption of one pair {C1, C2} with Bob's private key nB: returns the mask nB·C1, its negative and Pm = C2 − nB·C1.",
+    parameters: {
+      type: 'object',
+      properties: {
+        ...curveFields,
+        c1x: numberText,
+        c1y: numberText,
+        c2x: { type: 'string', description: 'x of C2, or "O".' },
+        c2y: { type: 'string', description: 'y of C2, or "O".' },
+        nB: numberText,
+      },
+      required: ['p', 'a', 'b', 'c1x', 'c1y', 'c2x', 'c2y', 'nB'],
       additionalProperties: false,
     },
   },
@@ -318,6 +358,35 @@ export function runAssistantTool(name: string, input: unknown): string {
         }
         return JSON.stringify({
           error: `The order is larger than ${ORDER_MAX_STEPS}; it cannot be found by adding P one step at a time.`,
+        });
+      }
+      case 'elgamal_encrypt': {
+        const curve = curveFrom(args);
+        const G = makePoint(curve, number(args, 'gx'), number(args, 'gy'));
+        if (G === null) return JSON.stringify({ error: 'G must not be O.' });
+        const domain = { curve, G, n: null };
+        const PB = publicKeyOf(domain, number(args, 'nB'));
+        const Pm = makePoint(curve, number(args, 'mx'), number(args, 'my'));
+        const pair = encryptPoint(domain, PB, Pm, number(args, 'k'));
+        return JSON.stringify({
+          PB: show(PB),
+          C1: show(pair.C1),
+          kPB: show(pair.kPB),
+          C2: show(pair.C2),
+          ...(pair.exposed
+            ? { warning: 'kPB = O, so C2 = Pm: the point is sent unencrypted.' }
+            : {}),
+        });
+      }
+      case 'elgamal_decrypt': {
+        const curve = curveFrom(args);
+        const C1 = makePoint(curve, number(args, 'c1x'), number(args, 'c1y'));
+        const C2 = pointFrom(curve, args, 'c2x', 'c2y');
+        const result = decryptPoint(curve, number(args, 'nB'), C1, C2);
+        return JSON.stringify({
+          mask: show(result.mask),
+          negativeMask: show(result.negMask),
+          Pm: show(result.Pm),
         });
       }
       case 'modular_inverse': {

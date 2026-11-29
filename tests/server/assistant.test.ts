@@ -120,6 +120,33 @@ describe('assistant tools (engine-backed)', () => {
       false,
     );
     expect(JSON.parse(runAssistantTool('list_points', { p: '23', a: '1', b: '1' })).count).toBe(28);
+    // The lecture's EC ElGamal example on E67(2, 3), there and back.
+    const lecture = { p: '67', a: '2', b: '3' };
+    expect(
+      JSON.parse(
+        runAssistantTool('elgamal_encrypt', {
+          ...lecture,
+          gx: '2',
+          gy: '22',
+          nB: '4',
+          mx: '24',
+          my: '26',
+          k: '2',
+        }),
+      ),
+    ).toEqual({ PB: '(13, 45)', C1: '(35, 1)', kPB: '(23, 25)', C2: '(21, 44)' });
+    expect(
+      JSON.parse(
+        runAssistantTool('elgamal_decrypt', {
+          ...lecture,
+          c1x: '35',
+          c1y: '1',
+          c2x: '21',
+          c2y: '44',
+          nB: '4',
+        }),
+      ).Pm,
+    ).toBe('(24, 26)');
   });
 
   it('returns errors as data, never throws, for bad or hostile input', () => {

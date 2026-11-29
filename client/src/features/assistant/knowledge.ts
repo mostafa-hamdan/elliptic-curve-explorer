@@ -245,6 +245,91 @@ export const TOPICS: ReadonlyArray<Topic> = [
       'An account is optional and free. Signed in, you can **save** curves and points and see a **history** of every calculation (Account → My work).\n- Lost password: use one of your ten **recovery codes** on the "Forgot your password?" page; the app never sends email.\n- Turn on **two-factor authentication** in Account → Security for extra protection.',
   },
   {
+    id: 'elgamal',
+    keywords: [
+      'elgamal',
+      'encrypt',
+      'encryption',
+      'encrypted',
+      'c1',
+      'c2',
+      'kpb',
+      'encrypt a message',
+    ],
+    answer:
+      'In **EC ElGamal** (the Encrypt page), Bob has a private key nB and a public key PB = nB·G.\nTo send a message point Pm, Alice picks a fresh random k and sends the pair **{C1, C2} = {kG, Pm + kPB}**.\nOnly C2 carries the message; kPB is a mask that only Bob can remove. The lecture example on E67(2, 3) with G = (2, 22), nB = 4, Pm = (24, 26) and k = 2 gives C1 = (35, 1) and C2 = (21, 44).',
+  },
+  {
+    id: 'decrypt',
+    keywords: [
+      'decrypt',
+      'decryption',
+      'decrypted',
+      'nb c1',
+      'nb·c1',
+      'remove the mask',
+      'bob reads',
+    ],
+    answer:
+      'To **decrypt** {C1, C2}, Bob computes nB·C1 = nB·kG = k·PB, the same mask Alice added, and subtracts it:\n`Pm = C2 − nB·C1`.\nSubtracting means adding the negative point: −(x, y) = (x, p − y). A wrong key gives a different point, usually not a message point, so the text cannot be read.',
+  },
+  {
+    id: 'keys',
+    keywords: [
+      'private key',
+      'public key',
+      'key pair',
+      'nb',
+      'pb',
+      'generate a key',
+      'order of g',
+      'base point',
+    ],
+    answer:
+      'A **private key** nB is a secret number with 1 ≤ nB < n, where n is the order of the base point G. The **public key** is PB = nB·G, computed with double-and-add.\nAnyone can compute PB from nB, but getting nB back from PB is the discrete logarithm problem. When n is not prime (as on some lecture curves) the page warns about keys that share a factor with n.',
+  },
+  {
+    id: 'encoding',
+    keywords: [
+      'koblitz',
+      'encode',
+      'encoding',
+      'text to points',
+      'message point',
+      'point table',
+      'alphabet',
+      'characters',
+    ],
+    answer:
+      'ElGamal encrypts **points**, so text must first become points.\n- **Koblitz encoding** (large curves): turn bytes into a number m and try x = mK + j for j = 0, 1, … until x³ + ax + b is a square mod p; decoding is m = ⌊x / K⌋.\n- **Point table** (small curves): list the points in order and give each character one point, for example A–Z and the space on a curve with at least 27 points.',
+  },
+  {
+    id: 'tampering',
+    keywords: [
+      'tamper',
+      'tampering',
+      'lab',
+      'eve',
+      'attacker',
+      'change the ciphertext',
+      'pay 10',
+      'pay 90',
+      'integrity',
+      'authenticated',
+      'ecies',
+      'ecdsa',
+      'signature',
+    ],
+    answer:
+      'The **tampering lab** (Encrypt page) shows that EC ElGamal hides a message but does not protect it from changes. Without the key, Eve can:\n- add a point D to C2 (Bob decrypts Pm + D),\n- turn a known "1" into "9" with C2 − M("1") + M("9"),\n- drop, repeat or reorder pairs, or encrypt a new message with the public key.\nBob gets no warning. Real systems add integrity: a signature such as **ECDSA**, or authenticated encryption as in **ECIES** (ECDH key + AES-GCM).',
+  },
+  {
+    id: 'reused-k',
+    keywords: ['reuse k', 'reused k', 'same k', 'k reuse', 'nonce', 'fresh k', 'random k'],
+    answer:
+      'Alice must pick a **fresh random k** for every message point. If one k is reused, every C1 is the same and every mask kPB is the same, so one known character gives the mask away: kPB = C2 − M, and then every other Mᵢ = C2ᵢ − kPB. The tampering lab shows this with "Send with one k for every character".',
+  },
+  {
     id: 'how-to',
     keywords: ['how to use', 'get started', 'where do i start', 'how do i use', 'tour', 'tutorial'],
     answer:
@@ -254,6 +339,24 @@ export const TOPICS: ReadonlyArray<Topic> = [
 
 /** Words that show a question is about this subject at all. */
 export const SUBJECT_WORDS: ReadonlyArray<string> = [
+  'encrypt',
+  'encryption',
+  'decrypt',
+  'decryption',
+  'elgamal',
+  'cipher',
+  'ciphertext',
+  'plaintext',
+  'message',
+  'koblitz',
+  'encode',
+  'encoding',
+  'keys',
+  'tamper',
+  'tampering',
+  'ecies',
+  'ecdsa',
+  'signature',
   'curve',
   'point',
   'points',

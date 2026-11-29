@@ -42,6 +42,12 @@ describe('offline helper: built-in topics', () => {
     ['can I type hex?', /0x/],
     ['How do I practice for the exam?', /Check my answers/],
     ['can I download the table as csv?', /Printable report/],
+    ['How does EC ElGamal encryption work?', /\{C1, C2\} = \{kG, Pm \+ kPB\}/],
+    ['how do I decrypt a ciphertext', /Pm = C2 − nB·C1/],
+    ['What is Koblitz encoding?', /x = mK \+ j/],
+    ['what if Alice reuses the same k', /fresh random k/],
+    ['Can someone tamper with the ciphertext?', /ECDSA/],
+    ['how is the public key made from nB', /PB = nB·G/],
   ];
   for (const [question, expected] of cases) {
     it(`answers "${question}"`, () => {
