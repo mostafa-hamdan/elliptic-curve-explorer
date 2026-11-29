@@ -1,7 +1,7 @@
 /**
  * Security-center routes: the list of signed-in browsers (and ending one remotely), the
- * recent security events, and deleting the account with all of its data. Every query is
- * filtered by the signed-in user's id.
+ * recent security events, and deleting the account with all of its data (which needs a
+ * recent "Confirm it's you"). Every query is filtered by the signed-in user's id.
  */
 import { and, desc, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
@@ -15,9 +15,10 @@ import {
   users,
 } from '../db/schema.ts';
 import { cookieOptions, issueCsrfToken, SESSION_COOKIE } from '../auth/sessions.ts';
-import { confirmIdentity } from '../auth/confirm.ts';
+import { logActivity } from '../auth/activity.ts';
+import { requireConfirmation } from '../auth/confirm.ts';
 import { isLockedDemo, refuseDemoChange } from '../demo.ts';
-import { codeSchema, fail, passwordSchema, requireAuth } from './shared.ts';
+import { fail, NO_FIELDS, requireAuth } from './shared.ts';
 
 /** How many security events the Security center shows. */
 const ACTIVITY_SHOWN = 20;
@@ -82,8 +83,16 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
       const removed = await db
         .delete(sessions)
         .where(and(eq(sessions.publicId, request.params.id), eq(sessions.userId, auth.user.id)))
-        .returning({ tokenHash: sessions.tokenHash });
+        .returning({ tokenHash: sessions.tokenHash, device: sessions.device });
       if (removed.length === 0) return fail(reply, 404, 'That session has already ended.');
+      if (removed[0]!.tokenHash !== auth.tokenHash) {
+        await logActivity(
+          app,
+          request,
+          auth.user.id,
+          `Signed out another browser (${removed[0]!.device})`,
+        );
+      }
       if (removed[0]!.tokenHash === auth.tokenHash) {
         reply.clearCookie(SESSION_COOKIE, cookieOptions(config, 0));
       }
@@ -103,34 +112,19 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
     return { activity: rows };
   });
 
-  app.post<{ Body: { password: string; code?: string } }>(
-    '/api/account/delete',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          properties: { password: passwordSchema, code: codeSchema },
-          required: ['password'],
-          additionalProperties: false,
-        },
-      },
-    },
-    async (request, reply) => {
-      const auth = requireAuth(request, reply);
-      if (!auth) return reply;
-      const user = auth.user;
-      if (refuseDemoChange(config, reply, user.email)) return reply;
-      if (!(await confirmIdentity(app, reply, user, request.body.password, request.body.code))) {
-        return reply;
-      }
-      // Every table is cleared explicitly, so nothing is left behind even if the database
-      // has foreign-key enforcement switched off.
-      for (const table of [history, savedItems, settings, activity, recoveryCodes, sessions]) {
-        await db.delete(table).where(eq(table.userId, user.id));
-      }
-      await db.delete(users).where(eq(users.id, user.id));
-      reply.clearCookie(SESSION_COOKIE, cookieOptions(config, 0));
-      return { ok: true, csrfToken: issueCsrfToken(config, reply) };
-    },
-  );
+  app.post('/api/account/delete', { schema: { body: NO_FIELDS } }, async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return reply;
+    const user = auth.user;
+    if (refuseDemoChange(config, reply, user.email)) return reply;
+    if (!requireConfirmation(reply, auth)) return reply;
+    // Every table is cleared explicitly, so nothing is left behind even if the database
+    // has foreign-key enforcement switched off.
+    for (const table of [history, savedItems, settings, activity, recoveryCodes, sessions]) {
+      await db.delete(table).where(eq(table.userId, user.id));
+    }
+    await db.delete(users).where(eq(users.id, user.id));
+    reply.clearCookie(SESSION_COOKIE, cookieOptions(config, 0));
+    return { ok: true, csrfToken: issueCsrfToken(config, reply) };
+  });
 }

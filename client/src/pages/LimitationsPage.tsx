@@ -89,6 +89,22 @@ const LIMITATIONS: Limitation[] = [
     ),
   },
   {
+    title: 'Email addresses',
+    limit: (
+      <>
+        The email address of an account is only its sign-in name. OnCurve never checks that it is
+        real and never sends it anything.
+      </>
+    ),
+    reason: (
+      <>
+        The app sends no email at all, so a lost password is reset with one of the recovery codes
+        shown at sign-up, not with a link by email. Anyone could sign up with an address that is not
+        theirs; it gives them nothing but a sign-in name.
+      </>
+    ),
+  },
+  {
     title: 'AI mode of the assistant',
     limit: (
       <>

@@ -2,7 +2,7 @@
  * Browser tests for accounts: signing up (with the strength meter and recovery codes),
  * signing in and out, wrong passwords, two-factor authentication with a real TOTP code,
  * recovering a lost password, saving curves and points, the history with one-click
- * reload, the Security center, and deleting the account.
+ * reload, the Security center with "Confirm it's you", and deleting the account.
  */
 import type { Page } from '@playwright/test';
 import { Secret, TOTP } from 'otpauth';
@@ -38,6 +38,31 @@ async function signIn(page: Page, email: string, password = PASSWORD): Promise<v
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+/**
+ * Answer the "Confirm it's you" dialog.
+ *
+ * @param page - the page with the dialog open.
+ * @param password - the password to type.
+ * @param code - the authenticator or recovery code, when 2FA is on.
+ */
+async function confirmIt(page: Page, password = PASSWORD, code?: string): Promise<void> {
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible();
+  await typeSecret(dialog.getByTestId('confirm-password'), password);
+  if (code !== undefined) await dialog.getByTestId('confirm-code').fill(code);
+  await dialog.getByRole('button', { name: 'Confirm' }).click();
+}
+
+/** Pretend the user switched to another browser tab (and, with `back`, returned). */
+async function leaveTab(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+}
+
 /** The code an authenticator app would show now (or one step later). */
 function totp(secret: string, offsetSeconds = 0): string {
   return new TOTP({ secret: Secret.fromBase32(secret), digits: 6, period: 30 }).generate({
@@ -53,6 +78,11 @@ test.describe('accounts', () => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Sign in / Create account' }).click();
     await page.getByRole('link', { name: 'Create an account' }).click();
+
+    // The email box says it is only a sign-in name.
+    await expect(
+      page.getByText('It is never checked, and OnCurve never writes to it.'),
+    ).toBeVisible();
 
     // The meter refuses a weak password and the form explains why.
     await page.getByLabel('Email').fill(email);
@@ -97,7 +127,9 @@ test.describe('accounts', () => {
     const email = newEmail('twofactor');
     await signUp(page, email);
     await page.getByRole('tab', { name: 'Security' }).click();
+    await expect(page.getByTestId('twofactor-nudge')).toBeVisible();
     await page.getByRole('button', { name: 'Turn on two-factor authentication' }).click();
+    await confirmIt(page);
     await expect(page.getByTestId('totp-qr')).toBeVisible();
     const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
 
@@ -109,6 +141,7 @@ test.describe('accounts', () => {
     await expect(page.getByTestId('twofactor-notice')).toContainText(
       'Two-factor authentication is on',
     );
+    await expect(page.getByTestId('twofactor-nudge')).toHaveCount(0);
 
     // A second browser must now give the code as well.
     const other = await browser.newContext();
@@ -213,24 +246,28 @@ test.describe('accounts', () => {
     await page.getByRole('tab', { name: 'Security' }).click();
 
     const form = page.getByTestId('password-form');
-    await typeSecret(form.getByLabel('Current password'), 'not-my-password-at-all');
+    await expect(form.locator('input[type="password"]')).toHaveCount(1);
     await form.getByLabel('New password').fill('Another-strong-secret-55');
     await form.getByRole('button', { name: 'Change password' }).click();
-    await expect(page.getByTestId('password-notice')).toContainText(
-      'current password is not right',
-    );
-    await typeSecret(form.getByLabel('Current password'), PASSWORD);
-    await form.getByRole('button', { name: 'Change password' }).click();
+    await confirmIt(page, 'not-my-password-at-all');
+    await expect(page.getByTestId('confirm-error')).toHaveText('Your password is not right.');
+    // After a wrong password the box is empty again.
+    await expect(page.getByTestId('confirm-password')).toHaveValue('');
+    await confirmIt(page);
     await expect(page.getByTestId('password-notice')).toContainText('Password changed');
+    await expect(page.getByTestId('confirm-dialog')).not.toBeVisible();
+    // Changing the password ended the confirmation.
+    await expect(page.getByTestId('not-confirmed')).toBeVisible();
 
     const remove = page.getByTestId('delete-form');
-    await typeSecret(remove.getByLabel('Password', { exact: true }), 'Another-strong-secret-55');
+    await expect(remove.locator('input[type="password"]')).toHaveCount(0);
     await remove.getByRole('button', { name: 'Delete my account' }).click();
     await expect(page.getByTestId('delete-notice')).toContainText('Tick the box');
     await remove
       .getByLabel('I understand that everything in this account will be deleted for good.')
       .check();
     await remove.getByRole('button', { name: 'Delete my account' }).click();
+    await confirmIt(page, 'Another-strong-secret-55');
     // Back on the landing page, as a guest.
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('link', { name: 'Sign in / Create account' })).toBeVisible();
@@ -242,7 +279,8 @@ test.describe('accounts', () => {
   test('the Security page explains every protection', async ({ page }) => {
     await page.goto('/security');
     await expect(page).toHaveTitle('Security · OnCurve');
-    await expect(page.getByTestId('protections').locator('li')).toHaveCount(10);
+    await expect(page.getByTestId('protections').locator('li')).toHaveCount(11);
+    await expect(page.getByTestId('protections')).toContainText('Confirm it’s you');
     // The browser tests run with no AI key, so the page must say nothing leaves the server.
     await expect(page.getByTestId('ai-provider-note')).toHaveText(
       'AI mode is off on this server, so no questions leave it.',
@@ -278,13 +316,14 @@ test.describe('sensitive actions and password fields', () => {
     );
   });
 
-  test('with 2FA on, changing the password needs a code, and the log updates at once', async ({
+  test('with 2FA on, confirming needs a code, then lasts without asking again', async ({
     page,
   }) => {
     const email = newEmail('sensitive');
     const codes = await signUp(page, email);
     await page.getByRole('tab', { name: 'Security' }).click();
     await page.getByRole('button', { name: 'Turn on two-factor authentication' }).click();
+    await confirmIt(page);
     const secret = (await page.getByTestId('totp-secret').textContent())!.trim();
     await page.getByLabel('2. Type the 6-digit code the app shows').fill(totp(secret));
     await page.getByRole('button', { name: 'Confirm and turn on' }).click();
@@ -292,21 +331,76 @@ test.describe('sensitive actions and password fields', () => {
     await expect(page.getByTestId('activity-list')).toContainText(
       'Two-factor authentication turned on',
     );
+    await expect(page.getByTestId('confirmed-until')).toBeVisible();
 
+    // Still confirmed: new recovery codes come straight away, without the dialog.
+    await page.getByRole('button', { name: 'Create new recovery codes' }).click();
+    await expect(page.getByTestId('recovery-codes')).toBeVisible();
+    await expect(page.getByTestId('confirm-dialog')).not.toBeVisible();
+    await page.getByRole('button', { name: 'I have saved them' }).click();
+
+    // "Ask again now" ends it, and the dialog then wants a code as well.
+    await page.getByRole('button', { name: 'Ask again now' }).click();
+    await expect(page.getByTestId('not-confirmed')).toBeVisible();
     const form = page.getByTestId('password-form');
-    await typeSecret(form.getByLabel('Current password'), PASSWORD);
     await form.getByLabel('New password').fill('Another-strong-secret-55');
     await form.getByRole('button', { name: 'Change password' }).click();
-    await expect(page.getByTestId('password-notice')).toContainText(
+    await confirmIt(page);
+    await expect(page.getByTestId('confirm-error')).toContainText(
       'Type the code from your authenticator app',
     );
-    await form.getByLabel('Code from your app, or a recovery code').fill(codes[0]!);
-    await form.getByRole('button', { name: 'Change password' }).click();
+    // The old recovery codes were replaced, so one of them no longer works.
+    await confirmIt(page, PASSWORD, codes[0]!);
+    await expect(page.getByTestId('confirm-error')).toContainText('code is not right');
+    await confirmIt(page, PASSWORD, totp(secret, 30));
     await expect(page.getByTestId('password-notice')).toContainText('Password changed');
     await expect(page.getByTestId('activity-list')).toContainText('Password changed');
-    // The boxes are emptied and hidden again.
+    await expect(page.getByTestId('activity-list')).toContainText('Confirmed it’s you');
+    await expect(page.getByTestId('activity-list')).toContainText('Failed to confirm it’s you');
+    // The box is emptied and hidden again.
     await expect(form.getByLabel('New password')).toHaveValue('');
     await expect(form.getByLabel('New password')).toHaveAttribute('type', 'password');
+  });
+
+  test('closing the dialog changes nothing', async ({ page }) => {
+    await signUp(page, newEmail('cancel'));
+    await page.getByRole('tab', { name: 'Security' }).click();
+    await page.getByRole('button', { name: 'Create new recovery codes' }).click();
+    const dialog = page.getByTestId('confirm-dialog');
+    await typeSecret(dialog.getByTestId('confirm-password'), PASSWORD);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(page.getByTestId('recovery-codes')).toHaveCount(0);
+    // Opened again, it starts empty.
+    await page.getByRole('button', { name: 'Create new recovery codes' }).click();
+    await expect(dialog.getByTestId('confirm-password')).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+  });
+
+  test('secrets leave the screen when the user switches tabs', async ({ page }) => {
+    await signUp(page, newEmail('leave'));
+    await page.getByRole('tab', { name: 'Security' }).click();
+
+    // A password typed in the dialog is emptied.
+    await page.getByRole('button', { name: 'Create new recovery codes' }).click();
+    await typeSecret(page.getByTestId('confirm-password'), PASSWORD);
+    await leaveTab(page);
+    await expect(page.getByTestId('confirm-password')).toHaveValue('');
+    await confirmIt(page);
+
+    // New recovery codes are taken away.
+    await expect(page.getByTestId('recovery-codes')).toBeVisible();
+    await leaveTab(page);
+    await expect(page.getByTestId('recovery-codes')).toHaveCount(0);
+    await expect(page.getByTestId('recovery-notice')).toContainText('hidden when you left');
+
+    // So is the 2FA set-up key.
+    await page.getByRole('button', { name: 'Turn on two-factor authentication' }).click();
+    await expect(page.getByTestId('totp-secret')).toBeVisible();
+    await leaveTab(page);
+    await expect(page.getByTestId('totp-secret')).toHaveCount(0);
+    await expect(page.getByTestId('twofactor-notice')).toContainText('hidden when you left');
   });
 });
 
@@ -345,24 +439,31 @@ test.describe('password boxes (B1)', () => {
     await signUp(page, newEmail('autofill'));
     await page.getByRole('tab', { name: 'Security' }).click();
     const center = page.getByTestId('security-center');
+    // The cards have no current-password boxes: only the new password, which a password
+    // manager may suggest.
     const boxes = center.locator('input[type="password"]');
-    expect(await boxes.count()).toBeGreaterThan(0);
-    for (const box of await boxes.all()) {
-      await expect(box).toHaveValue('');
-      // A new password may be suggested by a password manager; the current one must never
-      // be filled in: no autofill, and read-only until someone clicks it.
-      if ((await box.getAttribute('autocomplete')) === 'new-password') continue;
-      await expect(box).toHaveAttribute('autocomplete', 'off');
-      await expect(box).toHaveAttribute('readonly', '');
-    }
+    await expect(boxes).toHaveCount(1);
+    await expect(boxes).toHaveAttribute('autocomplete', 'new-password');
     // No hidden username box that would make the browser treat this as a sign-in form.
     await expect(center.locator('input[autocomplete="username"]')).toHaveCount(0);
 
-    // A typed password does not survive a switch to another tab and back.
-    const current = page.getByTestId('password-form').getByLabel('Current password');
-    await typeSecret(current, PASSWORD);
+    // The dialog's box: empty, masked, no Show button, no autofill (and never marked as a
+    // new password, so the browser does not offer to make one up), read-only until clicked.
+    await page.getByRole('button', { name: 'Create new recovery codes' }).click();
+    const dialog = page.getByTestId('confirm-dialog');
+    const box = dialog.getByTestId('confirm-password');
+    await expect(box).toHaveValue('');
+    await expect(box).toHaveAttribute('type', 'password');
+    await expect(box).toHaveAttribute('autocomplete', 'off');
+    await expect(box).toHaveAttribute('readonly', '');
+    await expect(dialog.getByRole('button', { name: 'Show password' })).toHaveCount(0);
+    await expect(dialog.locator('input[autocomplete="username"]')).toHaveCount(0);
+
+    // A typed new password does not survive a switch to another account tab and back.
+    await page.keyboard.press('Escape');
+    await typeSecret(page.getByTestId('password-form').getByLabel('New password'), PASSWORD);
     await page.getByRole('tab', { name: 'My work' }).click();
     await page.getByRole('tab', { name: 'Security' }).click();
-    await expect(page.getByTestId('password-form').getByLabel('Current password')).toHaveValue('');
+    await expect(page.getByTestId('password-form').getByLabel('New password')).toHaveValue('');
   });
 });

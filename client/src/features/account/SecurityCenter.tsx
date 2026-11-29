@@ -1,7 +1,8 @@
 /**
  * The Security center: change the password, turn two-factor authentication on or off,
  * make new recovery codes, see and end signed-in sessions, read recent security events,
- * and delete the account with all of its data.
+ * and delete the account with all of its data. The sensitive changes go through
+ * "Confirm it's you" (ConfirmIdentity.tsx), so no card has a password box of its own.
  */
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
@@ -15,6 +16,7 @@ import { count } from '../../lib/format.ts';
 import { useAuth } from '../auth/AuthContext.tsx';
 import { PasswordMeter } from '../auth/PasswordMeter.tsx';
 import { RecoveryCodes } from '../auth/RecoveryCodes.tsx';
+import { ConfirmProvider, ConfirmStatusCard, useConfirm } from './ConfirmIdentity.tsx';
 
 /** "16 Nov 2026, 14:05" in the user's own time zone. */
 function when(time: number): string {
@@ -43,32 +45,25 @@ function useReloadOnChange(load: () => void): void {
 }
 
 /**
- * The second-factor box shown for sensitive actions when 2FA is on.
+ * Take a secret off the screen when the user switches to another tab or window, so it is
+ * not still showing when they (or someone else) come back.
  *
- * @param value - what was typed.
- * @param onChange - called with the new text.
+ * @param showing - whether a secret is on screen now.
+ * @param hide - removes it.
  */
-function SecondFactorField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <InputField
-      label="Code from your app, or a recovery code"
-      autoComplete="one-time-code"
-      value={value}
-      onChange={onChange}
-      maxLength={20}
-      hint="Two-factor authentication is on, so this change needs a code as well."
-    />
-  );
+function useHideWhenLeft(showing: boolean, hide: () => void): void {
+  useEffect(() => {
+    if (!showing) return;
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') hide();
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    return () => document.removeEventListener('visibilitychange', onHidden);
+  }, [showing, hide]);
 }
 
-/** A message under a form: green for success, red for an error. */
-type Notice = { tone: 'success' | 'danger'; text: string } | null;
+/** A message under a form: green for success, red for an error, blue for information. */
+type Notice = { tone: 'success' | 'danger' | 'info'; text: string } | null;
 
 /** Show a form notice, if there is one. */
 function NoticeLine({ notice, testId }: { notice: Notice; testId?: string }) {
@@ -104,34 +99,31 @@ function Section({
   );
 }
 
-/** Change the password. */
+/** Change the password (after "Confirm it's you"). */
 function PasswordSection() {
   const { user } = useAuth();
-  const [current, setCurrent] = useState('');
+  const { runSensitive, forget } = useConfirm();
   const [next, setNext] = useState('');
-  const [code, setCode] = useState('');
   const [check, setCheck] = useState<PasswordCheck | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const handleCheck = useCallback((value: PasswordCheck | null) => setCheck(value), []);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (current === '' || next === '')
-      return setNotice({ tone: 'danger', text: 'Fill in both passwords.' });
+    if (next === '') return setNotice({ tone: 'danger', text: 'Type the new password.' });
     if (check?.problem) return setNotice({ tone: 'danger', text: check.problem });
     try {
-      await api('POST', '/api/auth/password', {
-        currentPassword: current,
-        newPassword: next,
-        ...(user?.twoFactor && code.trim() ? { code: code.trim() } : {}),
-      });
-      setCurrent('');
+      const done = await runSensitive('Changing your password', () =>
+        api('POST', '/api/auth/password', { newPassword: next }),
+      );
+      if (done === undefined) return;
       setNext('');
-      setCode('');
+      // The server ended the confirmation, so the next change asks for the new password.
+      forget();
       announceChange();
       setNotice({
         tone: 'success',
-        text: 'Password changed. Other browsers signed in to this account were signed out.',
+        text: 'Password changed. Every other browser was signed out, and the next security change will ask for the new password.',
       });
     } catch (caught) {
       setNotice({ tone: 'danger', text: errorMessage(caught) });
@@ -145,15 +137,6 @@ function PasswordSection() {
       description="Changing it signs out every other browser."
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-3" data-testid="password-form">
-        <InputField
-          label="Current password"
-          type="password"
-          autoComplete="current-password"
-          noAutofill
-          value={current}
-          onChange={setCurrent}
-          maxLength={256}
-        />
         <div className="space-y-1.5">
           <InputField
             label="New password"
@@ -165,7 +148,6 @@ function PasswordSection() {
           />
           <PasswordMeter password={next} email={user?.email ?? ''} onCheck={handleCheck} />
         </div>
-        {user?.twoFactor && <SecondFactorField value={code} onChange={setCode} />}
         <NoticeLine notice={notice} testId="password-notice" />
         <Button type="submit" variant="primary">
           Change password
@@ -178,15 +160,30 @@ function PasswordSection() {
 /** Turn two-factor authentication on (with a QR code) or off. */
 function TwoFactorSection() {
   const { user, refresh } = useAuth();
+  const { runSensitive } = useConfirm();
   const [setup, setSetup] = useState<{ secret: string; qrSvg: string } | null>(null);
   const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
   const [notice, setNotice] = useState<Notice>(null);
   const on = user?.twoFactor ?? false;
 
+  // The set-up key is a secret: it is shown once and taken away if the user leaves the tab.
+  const hideSetup = useCallback(() => {
+    setSetup(null);
+    setCode('');
+    setNotice({
+      tone: 'info',
+      text: 'The set-up code was hidden when you left this page. Start again to get a new one.',
+    });
+  }, []);
+  useHideWhenLeft(setup !== null, hideSetup);
+
   async function begin() {
     try {
-      setSetup(await api<{ secret: string; qrSvg: string }>('POST', '/api/auth/2fa/setup'));
+      const started = await runSensitive('Turning on two-factor authentication', () =>
+        api<{ secret: string; qrSvg: string }>('POST', '/api/auth/2fa/setup'),
+      );
+      if (started === undefined) return;
+      setSetup(started);
       setNotice(null);
     } catch (caught) {
       setNotice({ tone: 'danger', text: errorMessage(caught) });
@@ -195,8 +192,14 @@ function TwoFactorSection() {
 
   async function enable(event: FormEvent) {
     event.preventDefault();
+    if (code.trim() === '') {
+      return setNotice({ tone: 'danger', text: 'Type the 6-digit code your app shows.' });
+    }
     try {
-      await api('POST', '/api/auth/2fa/enable', { code: code.trim() });
+      const done = await runSensitive('Turning on two-factor authentication', () =>
+        api('POST', '/api/auth/2fa/enable', { code: code.trim() }),
+      );
+      if (done === undefined) return;
       setSetup(null);
       setCode('');
       await refresh();
@@ -210,15 +213,12 @@ function TwoFactorSection() {
     }
   }
 
-  async function disable(event: FormEvent) {
-    event.preventDefault();
+  async function disable() {
     try {
-      await api('POST', '/api/auth/2fa/disable', {
-        password,
-        ...(code.trim() ? { code: code.trim() } : {}),
-      });
-      setPassword('');
-      setCode('');
+      const done = await runSensitive('Turning off two-factor authentication', () =>
+        api('POST', '/api/auth/2fa/disable', {}),
+      );
+      if (done === undefined) return;
       await refresh();
       announceChange();
       setNotice({ tone: 'success', text: 'Two-factor authentication is off.' });
@@ -239,9 +239,15 @@ function TwoFactorSection() {
     >
       <div className="space-y-3" data-testid="twofactor">
         {!on && !setup && (
-          <Button variant="primary" icon="shield" onClick={() => void begin()}>
-            Turn on two-factor authentication
-          </Button>
+          <>
+            <Callout tone="warning" title="Recommended: turn it on" data-testid="twofactor-nudge">
+              With only a password, anyone who learns it can sign in. With two-factor authentication
+              they would also need your phone. It takes about a minute.
+            </Callout>
+            <Button variant="primary" icon="shield" onClick={() => void begin()}>
+              Turn on two-factor authentication
+            </Button>
+          </>
         )}
         {!on && setup && (
           <form onSubmit={enable} noValidate className="space-y-3">
@@ -262,6 +268,7 @@ function TwoFactorSection() {
               <code className="font-mono wrap-anywhere text-ink" data-testid="totp-secret">
                 {setup.secret}
               </code>
+              . It is shown only now, and hidden if you leave this page.
             </p>
             <InputField
               label="2. Type the 6-digit code the app shows"
@@ -275,34 +282,22 @@ function TwoFactorSection() {
               <Button type="submit" variant="primary">
                 Confirm and turn on
               </Button>
-              <Button variant="ghost" onClick={() => setSetup(null)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSetup(null);
+                  setCode('');
+                }}
+              >
                 Cancel
               </Button>
             </div>
           </form>
         )}
         {on && (
-          <form onSubmit={disable} noValidate className="space-y-3">
-            <InputField
-              label="Password"
-              type="password"
-              autoComplete="current-password"
-              noAutofill
-              value={password}
-              onChange={setPassword}
-              maxLength={256}
-            />
-            <InputField
-              label="Code from your app, or a recovery code"
-              autoComplete="one-time-code"
-              value={code}
-              onChange={setCode}
-              maxLength={20}
-            />
-            <Button type="submit" variant="danger">
-              Turn off two-factor authentication
-            </Button>
-          </form>
+          <Button variant="danger" onClick={() => void disable()}>
+            Turn off two-factor authentication
+          </Button>
         )}
         <NoticeLine notice={notice} testId="twofactor-notice" />
       </div>
@@ -313,21 +308,27 @@ function TwoFactorSection() {
 /** See how many recovery codes are left and make new ones. */
 function RecoverySection() {
   const { user, recoveryCodesLeft, refresh } = useAuth();
-  const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
+  const { runSensitive } = useConfirm();
   const [codes, setCodes] = useState<string[] | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
 
-  async function regenerate(event: FormEvent) {
-    event.preventDefault();
+  // New codes are shown once, and taken off the screen if the user leaves the tab.
+  const hideCodes = useCallback(() => {
+    setCodes(null);
+    setNotice({
+      tone: 'info',
+      text: 'Your new codes were hidden when you left this page. If you did not save them, create new ones.',
+    });
+  }, []);
+  useHideWhenLeft(codes !== null, hideCodes);
+
+  async function regenerate() {
     try {
-      const result = await api<{ recoveryCodes: string[] }>('POST', '/api/auth/recovery-codes', {
-        password,
-        ...(user?.twoFactor && code.trim() ? { code: code.trim() } : {}),
-      });
+      const result = await runSensitive('Making new recovery codes', () =>
+        api<{ recoveryCodes: string[] }>('POST', '/api/auth/recovery-codes', {}),
+      );
+      if (result === undefined) return;
       setCodes(result.recoveryCodes);
-      setPassword('');
-      setCode('');
       setNotice(null);
       await refresh();
       announceChange();
@@ -354,25 +355,15 @@ function RecoverySection() {
           </Button>
         </div>
       ) : (
-        <form onSubmit={regenerate} noValidate className="space-y-3">
+        <div className="space-y-3">
           {recoveryCodesLeft !== null && recoveryCodesLeft <= 2 && (
             <Callout tone="warning">
               You are running out of recovery codes. Make new ones now.
             </Callout>
           )}
-          <InputField
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            noAutofill
-            value={password}
-            onChange={setPassword}
-            maxLength={256}
-          />
-          {user?.twoFactor && <SecondFactorField value={code} onChange={setCode} />}
           <NoticeLine notice={notice} testId="recovery-notice" />
-          <Button type="submit">Create new recovery codes</Button>
-        </form>
+          <Button onClick={() => void regenerate()}>Create new recovery codes</Button>
+        </div>
       )}
     </Section>
   );
@@ -496,7 +487,7 @@ function ActivitySection() {
     <Section
       id="activity-heading"
       title="Recent activity"
-      description="Sign-ins and security changes on this account, newest first."
+      description="Sign-ins, failed attempts and security changes on this account, newest first."
     >
       <ol className="divide-y divide-line" data-testid="activity-list">
         {rows?.map((row, index) => (
@@ -514,10 +505,9 @@ function ActivitySection() {
 
 /** Delete the account and everything in it. */
 function DeleteSection() {
-  const { user, refresh } = useAuth();
+  const { refresh } = useAuth();
+  const { runSensitive } = useConfirm();
   const navigate = useNavigate();
-  const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
   const [sure, setSure] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
@@ -529,11 +519,10 @@ function DeleteSection() {
         text: 'Tick the box to confirm that you want to delete everything.',
       });
     try {
-      await api(
-        'POST',
-        '/api/account/delete',
-        user?.twoFactor && code.trim() ? { password, code: code.trim() } : { password },
+      const done = await runSensitive('Deleting your account', () =>
+        api('POST', '/api/account/delete', {}),
       );
+      if (done === undefined) return;
       // Leave the account page first; once the user is gone it would send us to sign-in.
       navigate('/', { replace: true });
       await refresh();
@@ -549,24 +538,6 @@ function DeleteSection() {
       description="Removes the account, saved items, history, settings and activity. This cannot be undone."
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-3" data-testid="delete-form">
-        <InputField
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          noAutofill
-          value={password}
-          onChange={setPassword}
-          maxLength={256}
-        />
-        {user?.twoFactor && (
-          <InputField
-            label="Code from your app, or a recovery code"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={setCode}
-            maxLength={20}
-          />
-        )}
         <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">
           <input
             type="checkbox"
@@ -605,17 +576,20 @@ export function SecurityCenter() {
     );
   }
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-2" data-testid="security-center">
-      <div className="space-y-5">
-        <PasswordSection />
-        <TwoFactorSection />
-        <RecoverySection />
+    <ConfirmProvider>
+      <div className="grid items-start gap-5 xl:grid-cols-2" data-testid="security-center">
+        <div className="space-y-5">
+          <ConfirmStatusCard />
+          <PasswordSection />
+          <TwoFactorSection />
+          <RecoverySection />
+        </div>
+        <div className="space-y-5">
+          <SessionsSection />
+          <ActivitySection />
+          <DeleteSection />
+        </div>
       </div>
-      <div className="space-y-5">
-        <SessionsSection />
-        <ActivitySection />
-        <DeleteSection />
-      </div>
-    </div>
+    </ConfirmProvider>
   );
 }

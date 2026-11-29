@@ -113,6 +113,8 @@ Stated openly, and also on the app's Limitations page:
   above.
 - The assistant's AI mode needs an internet connection and allows 50 questions a day for
   all users together (20 an hour per user); after that the offline helper answers.
+- An account's email address is only its sign-in name: it is never verified and the app
+  never sends email. Lost passwords are reset with recovery codes.
 
 ## Turning on the assistant's AI mode (optional)
 

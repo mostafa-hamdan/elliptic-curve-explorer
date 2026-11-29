@@ -38,6 +38,8 @@ export interface Auth {
   user: User;
   tokenHash: string;
   publicId: string;
+  /** When this session last confirmed the password (re-authentication), or null. */
+  confirmedAt: number | null;
 }
 
 /**
@@ -172,7 +174,12 @@ export async function loadAuth(
   if (now - row.session.lastSeenAt > TOUCH_INTERVAL_MS) {
     await db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.tokenHash, tokenHash));
   }
-  return { user: row.user, tokenHash, publicId: row.session.publicId };
+  return {
+    user: row.user,
+    tokenHash,
+    publicId: row.session.publicId,
+    confirmedAt: row.session.confirmedAt,
+  };
 }
 
 /**

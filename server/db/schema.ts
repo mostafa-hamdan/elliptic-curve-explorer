@@ -56,6 +56,11 @@ export const sessions = sqliteTable(
     lastSeenAt: integer('last_seen_at').notNull(),
     /** A short description of the browser, for the list of active sessions. */
     device: text('device').notNull(),
+    /**
+     * When the user last confirmed it is them (password, and a code when 2FA is on). Sensitive
+     * changes are allowed for a short while after it; null until the first confirmation.
+     */
+    confirmedAt: integer('confirmed_at'),
   },
   (table) => [
     index('sessions_user').on(table.userId),

@@ -1,13 +1,15 @@
 /**
- * Proof that the person at the keyboard owns the account, for sensitive actions: changing
- * the password, turning two-factor authentication off, making new recovery codes and
- * deleting the account. They all need the password and, when 2FA is on, a current code from
- * the authenticator app or one recovery code. Wrong attempts are limited per account, so a
- * stolen session cannot be used to guess the code.
+ * "Confirm it's you": re-authentication before sensitive changes. Changing the password,
+ * turning two-factor authentication on or off, making new recovery codes and deleting the
+ * account are refused unless this browser's session confirmed the password (and, when 2FA
+ * is on, a current authenticator code or a recovery code) within the last 10 minutes. So
+ * someone at a computer that is still signed in cannot make these changes, even if the
+ * browser has the password saved. Wrong confirmations are limited like sign-ins.
  */
 import { and, eq, isNull } from 'drizzle-orm';
-import type { FastifyInstance, FastifyReply } from 'fastify';
-import { recoveryCodes, users } from '../db/schema.ts';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { recoveryCodes, sessions, users } from '../db/schema.ts';
+import { clientAddress } from '../security/clientAddress.ts';
 import { keyedHash, normalizeRecoveryCode, open } from '../security/crypto.ts';
 import { verifyPassword } from '../security/passwords.ts';
 import {
@@ -18,12 +20,22 @@ import {
 } from '../security/rateLimit.ts';
 import { checkTotp } from '../security/totp.ts';
 import { fail } from '../routes/shared.ts';
-import type { User } from './sessions.ts';
+import { logActivity } from './activity.ts';
+import type { Auth, User } from './sessions.ts';
 
-/** Wrong passwords or codes allowed per account in {@link CONFIRM_WINDOW_MS}. */
+/** How long a confirmation lasts. */
+export const CONFIRMED_FOR_MS = 10 * 60 * 1000;
+
+/** Wrong confirmations allowed per account in {@link CONFIRM_WINDOW_MS}, as for sign-in. */
 export const CONFIRM_FAILURES_ALLOWED = 5;
-/** The window for {@link CONFIRM_FAILURES_ALLOWED}. */
+/** The window for the confirmation limits. */
 export const CONFIRM_WINDOW_MS = 15 * 60 * 1000;
+
+/** HTTP status meaning "confirm it's you first" (428, Precondition Required). */
+export const CONFIRM_STATUS = 428;
+
+/** The answer to a sensitive request without a recent confirmation. */
+export const CONFIRM_FIRST = 'Confirm it’s you first: type your password again.';
 
 /** Shown when 2FA is on and no code was given. */
 export const CODE_NEEDED =
@@ -83,55 +95,122 @@ export async function checkSecondFactor(
 }
 
 /**
- * Confirm a sensitive action: the password, and the second factor when 2FA is on.
- * Sends the refusal itself, so the route only has to stop when this returns false.
+ * Confirm it's the account owner: the password and, when 2FA is on, a code. On success the
+ * session is marked as confirmed for {@link CONFIRMED_FOR_MS}. Limited like sign-in: five
+ * wrong tries per account pause confirmation for 15 minutes, and each network address has
+ * the sign-in limit.
  *
  * @param app - the server.
- * @param reply - the reply, for the refusal.
- * @param user - the signed-in account.
+ * @param request - the request (for the network address).
+ * @param reply - the reply, for a refusal.
+ * @param auth - the signed-in session.
  * @param password - the password as typed.
  * @param code - the 2FA or recovery code as typed, if any.
- * @param wrongPassword - the message for a wrong password.
- * @returns true when the action may go ahead.
+ * @returns when the confirmation runs out (milliseconds since 1970), or null after a
+ *          refusal has been sent.
  */
 export async function confirmIdentity(
   app: FastifyInstance,
+  request: FastifyRequest,
   reply: FastifyReply,
-  user: User,
+  auth: Auth,
   password: string,
   code: string | undefined,
-  wrongPassword = 'Your password is not right.',
-): Promise<boolean> {
-  const { db } = app.ctx;
+): Promise<number | null> {
+  const { db, config } = app.ctx;
+  const user = auth.user;
+  const network = await hitRateLimit(
+    db,
+    `confirm-ip:${clientAddress(request, config.hosted)}`,
+    config.signinsPerWindow,
+    CONFIRM_WINDOW_MS,
+  );
+  if (!network.allowed) {
+    void fail(
+      reply,
+      429,
+      `Too many attempts from this network. Try again in ${describeWait(network.retryAfterMs)}.`,
+    );
+    return null;
+  }
   const key = `confirm-account:${user.id}`;
   const blocked = await rateLimitBlocked(db, key, CONFIRM_FAILURES_ALLOWED, CONFIRM_WINDOW_MS);
   if (blocked !== null) {
-    fail(reply, 429, `Too many wrong attempts. Try again in ${describeWait(blocked)}.`);
-    return false;
+    void fail(reply, 429, `Too many wrong attempts. Try again in ${describeWait(blocked)}.`);
+    return null;
   }
 
+  // A wrong guess counts towards the pause and is written to the activity log, so the
+  // owner can see that someone at a signed-in browser tried to confirm.
   const refuse = async (message: string) => {
     await hitRateLimit(db, key, Number.MAX_SAFE_INTEGER, CONFIRM_WINDOW_MS);
-    fail(reply, 400, message);
-    return false;
+    await logActivity(app, request, user.id, 'Failed to confirm it’s you');
+    void fail(reply, 400, message);
+    return null;
   };
 
   if (!(await verifyPassword(user.passwordHash, password))) {
-    return refuse(wrongPassword);
+    return refuse('Your password is not right.');
   }
   if (user.totpSecret) {
     const typed = code?.trim() ?? '';
     // A missing code is not a guess, so it does not count as a wrong attempt.
     if (typed === '') {
-      fail(reply, 400, CODE_NEEDED);
-      return false;
+      void fail(reply, 400, CODE_NEEDED);
+      return null;
     }
-    if (!(await checkSecondFactor(app, user, typed))) {
+    const accepted = await checkSecondFactor(app, user, typed);
+    if (!accepted) {
       return refuse(
         'That code is not right. Use the current code from your app, or a recovery code.',
       );
     }
+    if (accepted === 'recovery') {
+      await logActivity(app, request, user.id, 'Used a recovery code to confirm it’s you');
+    }
   }
   await clearRateLimit(db, key);
-  return true;
+  const now = Date.now();
+  await db.update(sessions).set({ confirmedAt: now }).where(eq(sessions.tokenHash, auth.tokenHash));
+  await logActivity(app, request, user.id, 'Confirmed it’s you');
+  return now + CONFIRMED_FOR_MS;
+}
+
+/**
+ * When this session's confirmation runs out, or null when there is none in force.
+ *
+ * @param auth - the signed-in session.
+ * @param now - current time (injectable for tests).
+ */
+export function confirmedUntil(auth: Auth, now = Date.now()): number | null {
+  if (auth.confirmedAt === null) return null;
+  const until = auth.confirmedAt + CONFIRMED_FOR_MS;
+  return until > now ? until : null;
+}
+
+/**
+ * Let a sensitive request through only after a recent confirmation in this session.
+ * Sends the refusal itself (status 428), so the route only has to stop when this is false.
+ *
+ * @param reply - the reply, for the refusal.
+ * @param auth - the signed-in session.
+ * @returns true when the request may go ahead.
+ */
+export function requireConfirmation(reply: FastifyReply, auth: Auth): boolean {
+  if (confirmedUntil(auth) !== null) return true;
+  void fail(reply, CONFIRM_STATUS, CONFIRM_FIRST);
+  return false;
+}
+
+/**
+ * End this session's confirmation (after the password changed, for example).
+ *
+ * @param app - the server.
+ * @param auth - the session.
+ */
+export async function endConfirmation(app: FastifyInstance, auth: Auth): Promise<void> {
+  await app.ctx.db
+    .update(sessions)
+    .set({ confirmedAt: null })
+    .where(eq(sessions.tokenHash, auth.tokenHash));
 }

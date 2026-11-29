@@ -6,6 +6,17 @@ All changes a user can see are listed here, newest first.
 
 ### Added
 
+- "Confirm it's you": changing the password, turning two-factor authentication on or off,
+  making new recovery codes and deleting the account now ask for the password (and a code
+  when 2FA is on) in one dialog, then allow security changes for 10 minutes in that
+  browser. The server enforces it, limits wrong attempts, and "Ask again now" ends it early.
+  The separate password boxes on each card are gone.
+- The Recent activity list also shows failed sign-ins, confirmations, signing out and
+  browsers signed out from another one.
+- The Security center recommends turning on two-factor authentication while it is off, and
+  takes new recovery codes and the 2FA set-up key off the screen when you switch tabs.
+- Sign-up and the Limitations page say the email address is only a sign-in name: it is
+  never checked and never written to.
 - The assistant's AI mode can use OpenAI (the new default) or Anthropic, chosen with
   `AI_PROVIDER` in `.env`. The panel and the Security page say which one receives questions.
 - AI answers are checked in code: every point and every value after "=" or "≡" must come

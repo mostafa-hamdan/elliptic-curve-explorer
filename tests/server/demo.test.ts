@@ -1,7 +1,8 @@
 /**
  * Server tests for the shared demo account on the hosted site: visitors can use it, but
- * cannot change its password, two-factor settings or recovery codes, sign other visitors
- * out, see their browsers, delete it, or lock it with wrong passwords.
+ * cannot confirm for or make sensitive changes (password, two-factor settings, recovery
+ * codes), sign other visitors out, see their browsers, delete it, or lock it with wrong
+ * passwords.
  */
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -50,13 +51,14 @@ describe('the hosted demo account', () => {
   it('refuses every change to its security, and deleting it', async () => {
     const { visitor } = await demoVisitor({ demoLocked: true });
     const attempts: Array<[string, Record<string, string> | undefined]> = [
-      ['/api/auth/password', { currentPassword: DEMO_PASSWORD, newPassword: 'Taken-over-123456' }],
+      ['/api/auth/confirm', { password: DEMO_PASSWORD }],
+      ['/api/auth/password', { newPassword: 'Taken-over-123456' }],
       ['/api/auth/2fa/setup', undefined],
       ['/api/auth/2fa/enable', { code: '123456' }],
-      ['/api/auth/2fa/disable', { password: DEMO_PASSWORD, code: '123456' }],
-      ['/api/auth/recovery-codes', { password: DEMO_PASSWORD }],
+      ['/api/auth/2fa/disable', {}],
+      ['/api/auth/recovery-codes', {}],
       ['/api/auth/signout-all', undefined],
-      ['/api/account/delete', { password: DEMO_PASSWORD }],
+      ['/api/account/delete', {}],
     ];
     for (const [url, body] of attempts) {
       const response = await visitor.request('POST', url, body);
@@ -128,9 +130,8 @@ describe('the hosted demo account', () => {
   it('stays an ordinary account on a local copy of the app', async () => {
     const { visitor } = await demoVisitor({ demoLocked: false });
     expect((await visitor.start()).json().user.sharedDemo).toBeUndefined();
-    const response = await visitor.request('POST', '/api/auth/recovery-codes', {
-      password: DEMO_PASSWORD,
-    });
+    expect((await visitor.confirm(DEMO_PASSWORD)).statusCode).toBe(200);
+    const response = await visitor.request('POST', '/api/auth/recovery-codes', {});
     expect(response.statusCode).toBe(200);
   });
 });

@@ -114,7 +114,7 @@ export function SignUpPage() {
           onChange={setEmail}
           maxLength={254}
           autoFocus
-          hint="Used only as your sign-in name."
+          hint="Used only as your sign-in name. It is never checked, and OnCurve never writes to it."
         />
         <div className="space-y-1.5">
           <InputField

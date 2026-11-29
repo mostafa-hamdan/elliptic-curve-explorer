@@ -100,8 +100,7 @@ describe('password change', () => {
   it('refuses a new password rated below Fair', async () => {
     const browser = new TestBrowser(app);
     await browser.signUp('weak-change@example.com');
-    const response = await browser.request('POST', '/api/auth/password', {
-      currentPassword: GOOD_PASSWORD,
+    const response = await browser.confirmed('POST', '/api/auth/password', {
       newPassword: 'aaaaaasassdd',
     });
     expect(response.statusCode).toBe(400);
@@ -235,7 +234,7 @@ describe('two-factor authentication', () => {
   it('turns on with a code from the app, then asks for a code at sign-in', async () => {
     const browser = new TestBrowser(app);
     await browser.signUp('lee@example.com');
-    const setup = (await browser.request('POST', '/api/auth/2fa/setup')).json();
+    const setup = (await browser.confirmed('POST', '/api/auth/2fa/setup')).json();
     expect(setup.uri).toMatch(/^otpauth:\/\/totp\/OnCurve:lee%40example.com\?/);
     expect(setup.qrSvg).toContain('<svg');
 
@@ -278,7 +277,7 @@ describe('two-factor authentication', () => {
   it('refuses the same code twice', async () => {
     const browser = new TestBrowser(app);
     await browser.signUp('max@example.com');
-    await browser.request('POST', '/api/auth/2fa/setup');
+    await browser.confirmed('POST', '/api/auth/2fa/setup');
     const secret = await totpSecretOf('max@example.com');
     const code = currentTotp(secret);
     await browser.request('POST', '/api/auth/2fa/enable', { code });
@@ -295,7 +294,7 @@ describe('two-factor authentication', () => {
   it('accepts a recovery code instead of the app, once only', async () => {
     const browser = new TestBrowser(app);
     const codes = await browser.signUp('nia@example.com');
-    await browser.request('POST', '/api/auth/2fa/setup');
+    await browser.confirmed('POST', '/api/auth/2fa/setup');
     await browser.request('POST', '/api/auth/2fa/enable', {
       code: currentTotp(await totpSecretOf('nia@example.com')),
     });
@@ -320,21 +319,23 @@ describe('two-factor authentication', () => {
     expect((await browser.start()).json().recoveryCodesLeft).toBe(9);
   });
 
-  it('turns off only with the password and a code', async () => {
+  it('turns off only after confirming with the password and a code', async () => {
     const browser = new TestBrowser(app);
     await browser.signUp('oli@example.com');
-    await browser.request('POST', '/api/auth/2fa/setup');
+    await browser.confirmed('POST', '/api/auth/2fa/setup');
     const secret = await totpSecretOf('oli@example.com');
     await browser.request('POST', '/api/auth/2fa/enable', { code: currentTotp(secret) });
-    const noCode = await browser.request('POST', '/api/auth/2fa/disable', {
-      password: GOOD_PASSWORD,
-      code: '000000',
-    });
-    expect(noCode.statusCode).toBe(400);
-    const ok = await browser.request('POST', '/api/auth/2fa/disable', {
-      password: GOOD_PASSWORD,
-      code: currentTotp(secret, Date.now() + 30_000),
-    });
+    // The earlier confirmation is still in force, so end it to test the code check.
+    await db.update(sessions).set({ confirmedAt: null });
+    expect((await browser.request('POST', '/api/auth/2fa/disable', {})).statusCode).toBe(428);
+    const wrongCode = await browser.confirm(GOOD_PASSWORD, '000000');
+    expect(wrongCode.statusCode).toBe(400);
+    const confirmed = await browser.confirm(
+      GOOD_PASSWORD,
+      currentTotp(secret, Date.now() + 30_000),
+    );
+    expect(confirmed.statusCode).toBe(200);
+    const ok = await browser.request('POST', '/api/auth/2fa/disable', {});
     expect(ok.statusCode).toBe(200);
     expect((await browser.start()).json().user.twoFactor).toBe(false);
   });
@@ -465,8 +466,10 @@ describe('separation between accounts', () => {
       ['GET', '/api/account/sessions'],
       ['GET', '/api/account/activity'],
       ['POST', '/api/auth/2fa/setup'],
+      ['POST', '/api/auth/confirm'],
     ] as const) {
-      const response = await browser.request(method, url);
+      const body = url === '/api/auth/confirm' ? { password: GOOD_PASSWORD } : undefined;
+      const response = await browser.request(method, url, body);
       expect(response.statusCode, url).toBe(401);
       expect(response.json().error).toBe('Please sign in first.');
     }
@@ -489,11 +492,11 @@ describe('deleting an account', () => {
     });
     await browser.request('PUT', '/api/settings', { theme: 'dark' });
 
-    const wrong = await browser.request('POST', '/api/account/delete', {
-      password: 'Not-the-password-1',
-    });
-    expect(wrong.statusCode).toBe(400);
-    const ok = await browser.request('POST', '/api/account/delete', { password: GOOD_PASSWORD });
+    // Without a confirmation, and after a wrong password, nothing is deleted.
+    expect((await browser.request('POST', '/api/account/delete', {})).statusCode).toBe(428);
+    expect((await browser.confirm('Not-the-password-1')).statusCode).toBe(400);
+    expect((await browser.request('POST', '/api/account/delete', {})).statusCode).toBe(428);
+    const ok = await browser.confirmed('POST', '/api/account/delete');
     expect(ok.statusCode).toBe(200);
 
     expect(await db.select().from(users)).toHaveLength(0);

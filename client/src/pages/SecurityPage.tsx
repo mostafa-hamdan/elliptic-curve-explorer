@@ -81,6 +81,11 @@ const PROTECTIONS: Protection[] = [
     body: 'Signing in sets a random 256-bit token in a cookie that page scripts cannot read and other sites cannot send. A session ends after 2 hours of inactivity or 7 days at most. The Security center lists every signed-in browser and can sign any or all of them out.',
   },
   {
+    icon: 'lock',
+    title: 'Confirm it’s you',
+    body: 'Being signed in is not enough to change the password, turn two-factor authentication on or off, make new recovery codes or delete the account. Each asks for the password again (and a code when 2FA is on), in a box the browser is asked not to fill in. The server enforces it: a confirmation lasts 10 minutes for that browser only, wrong attempts are limited, and changing the password ends it and signs out every other browser.',
+  },
+  {
     icon: 'alert',
     title: 'Guessing is slowed down',
     body: 'After five wrong passwords an account is locked for 15 minutes, whether or not it exists, so a lockout reveals nothing. Each network address also has limits on sign-ins and new accounts. Wrong email and wrong password get the same message.',

@@ -131,6 +131,38 @@ export class TestBrowser {
     return (response.json() as { recoveryCodes: string[] }).recoveryCodes;
   }
 
+  /**
+   * "Confirm it's you" for this browser's session, as the dialog does before a sensitive
+   * change.
+   *
+   * @param password - the password (the test password unless given).
+   * @param code - the authenticator or recovery code, when 2FA is on.
+   * @returns the response.
+   */
+  async confirm(password = GOOD_PASSWORD, code?: string): Promise<LightMyRequestResponse> {
+    return this.request('POST', '/api/auth/confirm', { password, ...(code ? { code } : {}) });
+  }
+
+  /**
+   * Confirm with the password (2FA off), then send a sensitive request.
+   *
+   * @param method - HTTP method.
+   * @param url - path.
+   * @param body - JSON body; an empty object by default.
+   * @returns the response to the sensitive request.
+   */
+  async confirmed(
+    method: 'POST' | 'DELETE',
+    url: string,
+    body: unknown = {},
+  ): Promise<LightMyRequestResponse> {
+    const confirmation = await this.confirm();
+    if (confirmation.statusCode !== 200) {
+      throw new Error(`Confirmation failed: ${confirmation.body}`);
+    }
+    return this.request(method, url, body);
+  }
+
   /** Forget every cookie, like closing a private window. */
   clear(): void {
     this.cookies.clear();

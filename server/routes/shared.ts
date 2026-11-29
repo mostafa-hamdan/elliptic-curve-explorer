@@ -36,6 +36,12 @@ export const passwordSchema = { type: 'string', minLength: 1, maxLength: 256 } a
 /** JSON schema for a 6-digit authenticator code or a recovery code. */
 export const codeSchema = { type: 'string', minLength: 6, maxLength: 20 } as const;
 
+/**
+ * JSON schema for a request that carries no fields: the sensitive actions that need only a
+ * recent "Confirm it's you" (the browser sends an empty object).
+ */
+export const NO_FIELDS = { type: 'object', additionalProperties: false } as const;
+
 /** The standard error reply: `{ "error": "message" }`. */
 export const errorSchema = {
   type: 'object',

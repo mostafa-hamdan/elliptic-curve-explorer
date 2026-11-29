@@ -1,24 +1,32 @@
 /**
  * Account routes: sign-up, sign-in (with the second factor when it is on), sign-out,
- * resetting a lost password with a recovery code, changing the password, and turning
- * two-factor authentication on and off. Every body is checked against a JSON schema
- * before the handler runs, and every attempt that could be guessed is rate-limited.
+ * resetting a lost password with a recovery code, "Confirm it's you", changing the
+ * password, and turning two-factor authentication on and off. Every body is checked
+ * against a JSON schema before the handler runs, every attempt that could be guessed is
+ * rate-limited, and the sensitive changes need a recent confirmation (see confirm.ts).
  */
-import { and, eq, isNull } from 'drizzle-orm';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { and, eq, isNull, ne } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
 import { checkPassword } from '../../shared/passwordRules.ts';
-import { activity, recoveryCodes, sessions, users } from '../db/schema.ts';
+import { recoveryCodes, sessions, users } from '../db/schema.ts';
 import {
   CSRF_COOKIE,
   cookieOptions,
-  describeDevice,
   endSession,
   issueCsrfToken,
   SESSION_COOKIE,
   startSession,
   type User,
 } from '../auth/sessions.ts';
-import { checkSecondFactor, confirmIdentity, useRecoveryCode } from '../auth/confirm.ts';
+import { logActivity } from '../auth/activity.ts';
+import {
+  checkSecondFactor,
+  confirmedUntil,
+  confirmIdentity,
+  endConfirmation,
+  requireConfirmation,
+  useRecoveryCode,
+} from '../auth/confirm.ts';
 import { isLockedDemo, refuseDemoChange } from '../demo.ts';
 import { open, seal } from '../security/crypto.ts';
 import { getDecoyHash, hashPassword, verifyPassword } from '../security/passwords.ts';
@@ -35,6 +43,7 @@ import {
   emailSchema,
   fail,
   newRecoveryCodes,
+  NO_FIELDS,
   normalizeEmail,
   passwordSchema,
   requireAuth,
@@ -75,21 +84,6 @@ const userSchema = {
   additionalProperties: false,
 } as const;
 
-/** Write a security event for the Security center. */
-async function logActivity(
-  app: FastifyInstance,
-  request: FastifyRequest,
-  userId: number,
-  event: string,
-): Promise<void> {
-  await app.ctx.db.insert(activity).values({
-    userId,
-    event,
-    device: describeDevice(request.headers['user-agent']),
-    at: Date.now(),
-  });
-}
-
 /** Recovery codes an account has left. */
 async function codesLeft(app: FastifyInstance, userId: number): Promise<number> {
   const rows = await app.ctx.db
@@ -114,8 +108,9 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
               user: { anyOf: [userSchema, { type: 'null' }] },
               csrfToken: { type: 'string' },
               recoveryCodesLeft: { type: ['number', 'null'] },
+              confirmedUntil: { type: ['number', 'null'] },
             },
-            required: ['user', 'csrfToken', 'recoveryCodesLeft'],
+            required: ['user', 'csrfToken', 'recoveryCodesLeft', 'confirmedUntil'],
           },
         },
       },
@@ -128,6 +123,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         user: user ? publicUser(user, isLockedDemo(config, user.email)) : null,
         csrfToken,
         recoveryCodesLeft: user ? await codesLeft(app, user.id) : null,
+        // When this browser's "Confirm it's you" runs out, so the page knows whether to ask.
+        confirmedUntil: request.auth ? confirmedUntil(request.auth) : null,
       };
     },
   );
@@ -236,6 +233,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       );
       if (!user || !passwordOk) {
         if (lockable) await hitRateLimit(db, accountKey, Number.MAX_SAFE_INTEGER, WINDOW_MS);
+        // Only the owner reads the log, so this reveals nothing to the person guessing.
+        if (user) await logActivity(app, request, user.id, 'Failed sign-in: wrong password');
         return fail(reply, 401, WRONG_CREDENTIALS);
       }
 
@@ -245,6 +244,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         const accepted = await checkSecondFactor(app, user, code);
         if (!accepted) {
           await hitRateLimit(db, accountKey, Number.MAX_SAFE_INTEGER, WINDOW_MS);
+          await logActivity(app, request, user.id, 'Failed sign-in: wrong two-factor code');
           return fail(
             reply,
             401,
@@ -266,7 +266,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   );
 
   app.post('/api/auth/signout', async (request, reply) => {
-    if (request.auth) await endSession(db, config, request.auth, reply);
+    if (request.auth) {
+      await logActivity(app, request, request.auth.user.id, 'Signed out');
+      await endSession(db, config, request.auth, reply);
+    }
     return { csrfToken: issueCsrfToken(config, reply) };
   });
 
@@ -332,18 +335,55 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
-  app.post<{ Body: { currentPassword: string; newPassword: string; code?: string } }>(
+  // "Confirm it's you": the password, and a code when 2FA is on. Success lets this session
+  // make sensitive changes for 10 minutes (the time comes back so the page can count down).
+  app.post<{ Body: { password: string; code?: string } }>(
+    '/api/auth/confirm',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          properties: { password: passwordSchema, code: codeSchema },
+          required: ['password'],
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const auth = requireAuth(request, reply);
+      if (!auth) return reply;
+      // The demo account's settings are locked, so there is nothing to confirm for.
+      if (refuseDemoChange(config, reply, auth.user.email)) return reply;
+      const until = await confirmIdentity(
+        app,
+        request,
+        reply,
+        auth,
+        request.body.password,
+        request.body.code,
+      );
+      if (until === null) return reply;
+      return { confirmedUntil: until };
+    },
+  );
+
+  // "Ask again now": ends this browser's confirmation before the 10 minutes are up, for
+  // someone about to leave the computer.
+  app.post('/api/auth/confirm/end', async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return reply;
+    await endConfirmation(app, auth);
+    return { confirmedUntil: null };
+  });
+
+  app.post<{ Body: { newPassword: string } }>(
     '/api/auth/password',
     {
       schema: {
         body: {
           type: 'object',
-          properties: {
-            currentPassword: passwordSchema,
-            newPassword: passwordSchema,
-            code: codeSchema,
-          },
-          required: ['currentPassword', 'newPassword'],
+          properties: { newPassword: passwordSchema },
+          required: ['newPassword'],
           additionalProperties: false,
         },
       },
@@ -352,31 +392,19 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       const auth = requireAuth(request, reply);
       if (!auth) return reply;
       if (refuseDemoChange(config, reply, auth.user.email)) return reply;
+      if (!requireConfirmation(reply, auth)) return reply;
       const check = checkPassword(request.body.newPassword, auth.user.email);
       if (check.problem) return fail(reply, 400, check.problem);
-      if (
-        !(await confirmIdentity(
-          app,
-          reply,
-          auth.user,
-          request.body.currentPassword,
-          request.body.code,
-          'Your current password is not right.',
-        ))
-      ) {
-        return reply;
-      }
       await db
         .update(users)
         .set({ passwordHash: await hashPassword(request.body.newPassword) })
         .where(eq(users.id, auth.user.id));
-      // Other browsers signed in with the old password are signed out; this one stays.
-      const others = await db.select().from(sessions).where(eq(sessions.userId, auth.user.id));
-      for (const session of others) {
-        if (session.tokenHash !== auth.tokenHash) {
-          await db.delete(sessions).where(eq(sessions.tokenHash, session.tokenHash));
-        }
-      }
+      // Every other browser signed in with the old password is signed out; this one stays,
+      // but its confirmation ends, so the next sensitive change asks for the new password.
+      await db
+        .delete(sessions)
+        .where(and(eq(sessions.userId, auth.user.id), ne(sessions.tokenHash, auth.tokenHash)));
+      await endConfirmation(app, auth);
       await logActivity(app, request, auth.user.id, 'Password changed');
       return { ok: true };
     },
@@ -386,6 +414,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const auth = requireAuth(request, reply);
     if (!auth) return reply;
     if (refuseDemoChange(config, reply, auth.user.email)) return reply;
+    if (!requireConfirmation(reply, auth)) return reply;
     if (auth.user.totpSecret) return fail(reply, 400, 'Two-factor authentication is already on.');
     const setup = await createTotpSecret(auth.user.email);
     await db
@@ -411,6 +440,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       const auth = requireAuth(request, reply);
       if (!auth) return reply;
       if (refuseDemoChange(config, reply, auth.user.email)) return reply;
+      // Checked again here: the set-up may have started before the confirmation ran out.
+      if (!requireConfirmation(reply, auth)) return reply;
       const pending = auth.user.totpPending;
       if (!pending)
         return fail(
@@ -431,62 +462,27 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
-  app.post<{ Body: { password: string; code?: string } }>(
-    '/api/auth/2fa/disable',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          properties: { password: passwordSchema, code: codeSchema },
-          required: ['password'],
-          additionalProperties: false,
-        },
-      },
-    },
-    async (request, reply) => {
-      const auth = requireAuth(request, reply);
-      if (!auth) return reply;
-      if (refuseDemoChange(config, reply, auth.user.email)) return reply;
-      if (!auth.user.totpSecret)
-        return fail(reply, 400, 'Two-factor authentication is already off.');
-      if (
-        !(await confirmIdentity(app, reply, auth.user, request.body.password, request.body.code))
-      ) {
-        return reply;
-      }
-      await db
-        .update(users)
-        .set({ totpSecret: null, totpPending: null, totpLastStep: null })
-        .where(eq(users.id, auth.user.id));
-      await logActivity(app, request, auth.user.id, 'Two-factor authentication turned off');
-      return { ok: true };
-    },
-  );
+  app.post('/api/auth/2fa/disable', { schema: { body: NO_FIELDS } }, async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return reply;
+    if (refuseDemoChange(config, reply, auth.user.email)) return reply;
+    if (!requireConfirmation(reply, auth)) return reply;
+    if (!auth.user.totpSecret) return fail(reply, 400, 'Two-factor authentication is already off.');
+    await db
+      .update(users)
+      .set({ totpSecret: null, totpPending: null, totpLastStep: null })
+      .where(eq(users.id, auth.user.id));
+    await logActivity(app, request, auth.user.id, 'Two-factor authentication turned off');
+    return { ok: true };
+  });
 
-  app.post<{ Body: { password: string; code?: string } }>(
-    '/api/auth/recovery-codes',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          properties: { password: passwordSchema, code: codeSchema },
-          required: ['password'],
-          additionalProperties: false,
-        },
-      },
-    },
-    async (request, reply) => {
-      const auth = requireAuth(request, reply);
-      if (!auth) return reply;
-      if (refuseDemoChange(config, reply, auth.user.email)) return reply;
-      if (
-        !(await confirmIdentity(app, reply, auth.user, request.body.password, request.body.code))
-      ) {
-        return reply;
-      }
-      const codes = await newRecoveryCodes(db, config, auth.user.id);
-      await logActivity(app, request, auth.user.id, 'New recovery codes created');
-      return { recoveryCodes: codes };
-    },
-  );
+  app.post('/api/auth/recovery-codes', { schema: { body: NO_FIELDS } }, async (request, reply) => {
+    const auth = requireAuth(request, reply);
+    if (!auth) return reply;
+    if (refuseDemoChange(config, reply, auth.user.email)) return reply;
+    if (!requireConfirmation(reply, auth)) return reply;
+    const codes = await newRecoveryCodes(db, config, auth.user.id);
+    await logActivity(app, request, auth.user.id, 'New recovery codes created');
+    return { recoveryCodes: codes };
+  });
 }

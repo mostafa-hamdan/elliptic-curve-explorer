@@ -45,6 +45,13 @@ interface AuthContextValue {
   user: PublicUser | null;
   /** Unused recovery codes, when signed in. */
   recoveryCodesLeft: number | null;
+  /**
+   * When this browser's "Confirm it's you" runs out (milliseconds since 1970), or null
+   * when sensitive changes would ask for the password first.
+   */
+  confirmedUntil: number | null;
+  /** Record a new confirmation time (after confirming, or when it ended). */
+  setConfirmedUntil: (until: number | null) => void;
   /** Ask the server again who is signed in. */
   refresh: () => Promise<void>;
   signIn: (email: string, password: string, code?: string) => Promise<SignInOutcome>;
@@ -84,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthContextValue['status']>('loading');
   const [user, setUser] = useState<PublicUser | null>(null);
   const [codesLeft, setCodesLeft] = useState<number | null>(null);
+  const [confirmedUntil, setConfirmedUntil] = useState<number | null>(null);
   const { theme, textSize, setTheme, setTextSize } = usePreferences();
 
   const refresh = useCallback(async () => {
@@ -92,10 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: PublicUser | null;
         csrfToken: string;
         recoveryCodesLeft: number | null;
+        confirmedUntil: number | null;
       }>('GET', '/api/auth/session');
       setCsrfToken(session.csrfToken);
       setUser(session.user);
       setCodesLeft(session.recoveryCodesLeft);
+      setConfirmedUntil(session.confirmedUntil);
       setStatus('ready');
     } catch {
       setStatus('unavailable');
@@ -181,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api('POST', '/api/auth/signout');
     setUser(null);
     setCodesLeft(null);
+    setConfirmedUntil(null);
   }, []);
 
   const recover = useCallback(
@@ -205,6 +216,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       recoveryCodesLeft: codesLeft,
+      confirmedUntil,
+      setConfirmedUntil,
       refresh,
       signIn,
       signUp,
@@ -213,7 +226,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       recordHistory,
       setUser,
     }),
-    [status, user, codesLeft, refresh, signIn, signUp, signOut, recover, recordHistory],
+    [
+      status,
+      user,
+      codesLeft,
+      confirmedUntil,
+      refresh,
+      signIn,
+      signUp,
+      signOut,
+      recover,
+      recordHistory,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
