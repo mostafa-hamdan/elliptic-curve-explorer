@@ -6,6 +6,13 @@ All changes a user can see are listed here, newest first.
 
 ### Added
 
+- The Encrypt page opens as a working tool (Tool mode) with Encrypt, Manipulate and Decrypt
+  each one click away; Learn mode and the guided lab are optional.
+- Manipulate works on any ciphertext, just encrypted or pasted: edit C1 or C2, add a point D
+  to C2, replace known content with chosen content without the key (on large curves the
+  whole chunk a point holds must be known), and drop, repeat or reorder pairs. It gives the
+  changed ciphertext with Copy and Download, and decrypts the original and the changed
+  version side by side with the differences marked.
 - A tampering lab on the Encrypt page: Alice sends "PAY 10" on E179(2, 7) and you play Eve
   without the private key. Edit a pair, add a point D to C2, turn "PAY 10" into "PAY 90" from
   the known text, drop, repeat or reorder pairs, forge a new message with the public key,

@@ -69,7 +69,7 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     name: 'encrypt-lab',
     open: async (page) => {
       await page.goto('/encrypt');
-      await page.getByText('Tampering lab', { exact: true }).click();
+      await page.getByText('Guided lab', { exact: true }).click();
       await page.getByTestId('lab-send-one-k').click();
       await page.getByTestId('lab-recover').click();
       await expect(page.getByTestId('lab-recovered')).toBeVisible();

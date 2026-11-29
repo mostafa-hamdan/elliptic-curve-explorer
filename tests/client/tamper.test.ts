@@ -1,7 +1,9 @@
 /**
  * Tests for the tampering lab: on the lecture curve E179(2, 7) with the message "PAY 10",
  * every attack changes what Bob reads without ever using his private key, and a reused k
- * gives the whole message away from one known character.
+ * gives the whole message away from one known character. Also the Manipulate tool's
+ * helpers: replacing known content under every encoding, reading damaged messages and
+ * marking what changed.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -14,7 +16,11 @@ import {
 } from '@shared/ecc/index.ts';
 import { settingFor } from '../../client/src/features/encrypt/setting.ts';
 import {
+  contentPoint,
   decryptPairs,
+  diffText,
+  readLeniently,
+  replaceKnown,
   readWithTable,
   recoverWithReusedK,
   sharesOneK,
@@ -101,5 +107,86 @@ describe('the tampering lab', () => {
     // Table positions past the 95 ASCII characters are points but not characters.
     expect(readWithTable([table[150]!], table, alphabet)).toBe('�');
     expect(readWithTable([{ x: 1n, y: 1n }], table, alphabet)).toBe('�');
+  });
+});
+
+describe('Manipulate on any ciphertext', () => {
+  it('replaces a whole Koblitz chunk on P-256 without the key, and only a whole chunk', () => {
+    const p256 = settingFor('p256', { curve: null, P: undefined }, null)!;
+    const domain256 = { curve: p256.curve, G: p256.G, n: p256.n };
+    const key = 123456789n;
+    const PB256 = publicKeyOf(domain256, key);
+    const text = 'Transfer 10 euros to Alice, please. Thanks!';
+    const encoded = encodeText(p256.curve, text, 'koblitz');
+    const pairs = encryptPoints(domain256, PB256, encoded.points).map(({ C1, C2 }) => ({ C1, C2 }));
+    expect(encoded.encoding).toMatchObject({ method: 'koblitz', chunk: 31 });
+    expect(pairs).toHaveLength(2);
+    const firstChunk = 'Transfer 10 euros to Alice, ple';
+    const changed = [...pairs];
+    changed[0] = replaceKnown(
+      p256.curve,
+      encoded.encoding,
+      null,
+      pairs[0]!,
+      firstChunk,
+      'Transfer 90 euros to Alice, ple',
+    );
+    const read = readLeniently(encoded.encoding, decryptPairs(p256.curve, key, changed), null);
+    expect(read).toBe('Transfer 90 euros to Alice, please. Thanks!');
+    // A different length would break the stated message length, so it is refused.
+    expect(() =>
+      replaceKnown(p256.curve, encoded.encoding, null, pairs[0]!, firstChunk, 'Transfer 900'),
+    ).toThrow(/same number of bytes/);
+    // More than one chunk is not one point's content.
+    expect(() => contentPoint(p256.curve, encoded.encoding, null, text)).toThrow(/31 bytes/);
+  });
+
+  it('replaces a number or a typed point', () => {
+    const numberEncoding = { method: 'number', K: 10n } as const;
+    const M5 = contentPoint(curve, numberEncoding, null, '5');
+    expect(M5).toEqual({ x: 51n, y: 11n });
+    const pair = send([M5])[0]!;
+    const changed = replaceKnown(curve, numberEncoding, null, pair, '5', '7');
+    expect(readLeniently(numberEncoding, decryptPairs(curve, nB, [changed]), null)).toBe('7');
+
+    const pointEncoding = { method: 'point' } as const;
+    const typed = table[3]!;
+    const typedPair = send([typed])[0]!;
+    const swapped = replaceKnown(
+      curve,
+      pointEncoding,
+      null,
+      typedPair,
+      `(${typed.x}, ${typed.y})`,
+      `(${table[8]!.x}, ${table[8]!.y})`,
+    );
+    expect(decryptPairs(curve, nB, [swapped])[0]).toEqual(table[8]);
+  });
+
+  it('reads a damaged message piece by piece instead of failing', () => {
+    const pairs = send(message.points);
+    const broken = [shiftPair(curve, pairs[0]!, table[150]!), ...pairs.slice(1)];
+    const read = readLeniently(message.encoding, decryptPairs(curve, nB, broken), table);
+    expect(read).toHaveLength(6);
+    expect(read.slice(1)).toBe('AY 10');
+  });
+
+  it('marks what changed between two messages', () => {
+    expect(diffText('PAY 10', 'PAY 90')).toEqual({
+      before: [
+        { text: 'PAY ', changed: false },
+        { text: '1', changed: true },
+        { text: '0', changed: false },
+      ],
+      after: [
+        { text: 'PAY ', changed: false },
+        { text: '9', changed: true },
+        { text: '0', changed: false },
+      ],
+    });
+    // A dropped character shows on the original side only.
+    expect(diffText('PAY 10', 'PAY 0').before).toContainEqual({ text: '1', changed: true });
+    expect(diffText('PAY 10', 'PAY 0').after.every((segment) => !segment.changed)).toBe(true);
+    expect(diffText('same', 'same').after).toEqual([{ text: 'same', changed: false }]);
   });
 });

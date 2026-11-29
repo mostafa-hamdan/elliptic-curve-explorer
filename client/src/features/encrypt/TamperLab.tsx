@@ -11,7 +11,6 @@ import {
   encryptPoints,
   publicKeyOf,
   randomK,
-  textToPoint,
   type AffinePoint,
   type Point,
 } from '@shared/ecc/index.ts';
@@ -21,6 +20,7 @@ import { Card, CardHeader } from '../../components/ui/Card.tsx';
 import { InputField } from '../../components/ui/InputField.tsx';
 import { SelectField } from '../../components/ui/SelectField.tsx';
 import { pointText } from '../../lib/format.ts';
+import { PairsTable, rowsOf, type PairRow } from './PairsTable.tsx';
 import { settingFor } from './setting.ts';
 import {
   decryptPairs,
@@ -40,17 +40,6 @@ const DOMAIN = { curve: CURVE, G: SETTING.G, n: SETTING.n };
 /** Bob's private key in the lab (shown openly: this is a demonstration). */
 const NB = 37n;
 const PB = publicKeyOf(DOMAIN, NB);
-
-/** One pair as Bob receives it, with whether Eve touched it. */
-interface Row {
-  id: number;
-  pair: CipherPair;
-  changed: boolean;
-}
-
-let nextId = 1;
-const rowsOf = (pairs: CipherPair[], changed = false): Row[] =>
-  pairs.map((pair) => ({ id: nextId++, pair, changed }));
 
 /**
  * Encrypt text for Bob with his public key: anyone can do this, Eve included.
@@ -75,7 +64,7 @@ function pointOfCharacter(character: string): AffinePoint | null {
 }
 
 /** Bob's reading of a list of pairs. */
-const bobReads = (rows: readonly Row[]) =>
+const bobReads = (rows: readonly PairRow[]) =>
   readWithTable(
     decryptPairs(
       CURVE,
@@ -86,22 +75,13 @@ const bobReads = (rows: readonly Row[]) =>
     'ascii',
   );
 
-/** A pair whose C1 and C2 are being typed in. */
-interface Editing {
-  id: number;
-  c1: string;
-  c2: string;
-  error: string | null;
-}
-
 /** The whole lab. */
 export function TamperLab() {
   const [message, setMessage] = useState('PAY 10');
-  const [sent, setSent] = useState<{ text: string; rows: Row[] } | null>(null);
-  const [rows, setRows] = useState<Row[]>([]);
+  const [sent, setSent] = useState<{ text: string; rows: PairRow[] } | null>(null);
+  const [rows, setRows] = useState<PairRow[]>([]);
   const [log, setLog] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Editing | null>(null);
 
   // Eve's tools.
   const [shiftIndex, setShiftIndex] = useState('0');
@@ -120,7 +100,6 @@ export function TamperLab() {
   function send(sameK: boolean) {
     setProblem(null);
     setRecovered(null);
-    setEditing(null);
     try {
       const fresh = rowsOf(encryptText(message, sameK));
       setSent({ text: message, rows: fresh });
@@ -140,7 +119,7 @@ export function TamperLab() {
   }
 
   /** Record what Eve did and show the new pairs. */
-  function change(next: Row[], note: string) {
+  function change(next: PairRow[], note: string) {
     setRows(next);
     setLog((current) => [...current, note]);
     setRecovered(null);
@@ -151,27 +130,6 @@ export function TamperLab() {
       rows.map((row, position) => (position === index ? { ...row, pair, changed: true } : row)),
       note,
     );
-  }
-
-  function move(index: number, by: -1 | 1) {
-    const target = index + by;
-    if (target < 0 || target >= rows.length) return;
-    const next = [...rows];
-    [next[index], next[target]] = [next[target]!, next[index]!];
-    change(next, `Swapped pairs ${index + 1} and ${target + 1}.`);
-  }
-
-  function saveEdit() {
-    if (!editing) return;
-    const index = rows.findIndex((row) => row.id === editing.id);
-    try {
-      const C1 = textToPoint(CURVE, editing.c1, 'C1');
-      const C2 = textToPoint(CURVE, editing.c2, 'C2');
-      setEditing(null);
-      replace(index, { C1, C2 }, `Typed new C1 and C2 into pair ${index + 1}.`);
-    } catch (error) {
-      setEditing({ ...editing, error: error instanceof Error ? error.message : 'Not a point.' });
-    }
   }
 
   function applyShift() {
@@ -327,137 +285,14 @@ export function TamperLab() {
               </p>
             )}
 
-            <div className="mt-4 overflow-x-auto rounded-lg border border-line">
-              <table className="w-full border-collapse text-sm" data-testid="lab-pairs">
-                <caption className="sr-only">The ciphertext pairs Bob receives</caption>
-                <thead>
-                  <tr className="bg-sunken text-left text-xs font-medium tracking-wide text-muted uppercase">
-                    <th className="px-3 py-2">#</th>
-                    <th className="px-3 py-2">C1</th>
-                    <th className="px-3 py-2">C2</th>
-                    <th className="px-3 py-2">Bob reads</th>
-                    <th className="px-3 py-2">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, index) => (
-                    <tr
-                      key={row.id}
-                      className={`border-t border-line ${row.changed ? 'bg-danger-soft/60' : ''}`}
-                    >
-                      <td className="px-3 py-2 font-mono text-muted">
-                        {index + 1}
-                        {row.changed && <span className="sr-only"> (changed)</span>}
-                      </td>
-                      {editing?.id === row.id ? (
-                        <td colSpan={3} className="px-3 py-2">
-                          <div className="flex flex-wrap items-end gap-2">
-                            <InputField
-                              label="C1"
-                              value={editing.c1}
-                              onChange={(c1) => setEditing({ ...editing, c1 })}
-                              className="w-36"
-                            />
-                            <InputField
-                              label="C2"
-                              value={editing.c2}
-                              onChange={(c2) => setEditing({ ...editing, c2 })}
-                              className="w-36"
-                            />
-                            <Button size="sm" variant="primary" onClick={saveEdit}>
-                              Save
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
-                              Cancel
-                            </Button>
-                          </div>
-                          {editing.error && (
-                            <p role="alert" className="mt-1 text-note text-danger">
-                              {editing.error}
-                            </p>
-                          )}
-                        </td>
-                      ) : (
-                        <>
-                          <td className="px-3 py-2 font-mono">{pointText(row.pair.C1)}</td>
-                          <td className="px-3 py-2 font-mono">{pointText(row.pair.C2)}</td>
-                          <td className="px-3 py-2 font-mono font-semibold whitespace-pre">
-                            {bobReads([row])}
-                          </td>
-                        </>
-                      )}
-                      <td className="px-3 py-2">
-                        <div className="flex flex-wrap justify-end gap-1">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Edit pair ${index + 1}`}
-                            onClick={() =>
-                              setEditing({
-                                id: row.id,
-                                c1: pointText(row.pair.C1),
-                                c2: pointText(row.pair.C2),
-                                error: null,
-                              })
-                            }
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Move pair ${index + 1} up`}
-                            disabled={index === 0}
-                            onClick={() => move(index, -1)}
-                          >
-                            ↑
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Move pair ${index + 1} down`}
-                            disabled={index === rows.length - 1}
-                            onClick={() => move(index, 1)}
-                          >
-                            ↓
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            aria-label={`Repeat pair ${index + 1}`}
-                            onClick={() =>
-                              change(
-                                [
-                                  ...rows.slice(0, index + 1),
-                                  { ...row, id: nextId++, changed: true },
-                                  ...rows.slice(index + 1),
-                                ],
-                                `Repeated pair ${index + 1}.`,
-                              )
-                            }
-                          >
-                            Repeat
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            icon="trash"
-                            aria-label={`Drop pair ${index + 1}`}
-                            onClick={() =>
-                              change(
-                                rows.filter((other) => other.id !== row.id),
-                                `Dropped pair ${index + 1}.`,
-                              )
-                            }
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="mt-4">
+              <PairsTable
+                curve={CURVE}
+                rows={rows}
+                onChange={change}
+                extra={{ title: 'Bob reads', render: (row) => bobReads([row]) }}
+                testId="lab-pairs"
+              />
             </div>
           </Card>
 

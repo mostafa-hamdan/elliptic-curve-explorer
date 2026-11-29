@@ -46,6 +46,7 @@ import {
   type DecryptionResult,
   type EncryptionResult,
 } from '../features/encrypt/EncryptSteps.tsx';
+import { ManipulateTool } from '../features/encrypt/ManipulateTool.tsx';
 import { TamperLab } from '../features/encrypt/TamperLab.tsx';
 import {
   DEFAULT_SETTING,
@@ -58,6 +59,7 @@ import {
 import { useCryptoJob } from '../features/encrypt/useCryptoJob.ts';
 import { useExplorer } from '../features/explorer/ExplorerContext.tsx';
 import { checkPoint } from '../features/explorer/validation.ts';
+import { TextArea } from '../components/ui/TextArea.tsx';
 import { downloadText } from '../lib/download.ts';
 import { pointText, shortNumber } from '../lib/format.ts';
 import { usePageTitle } from '../lib/usePageTitle.ts';
@@ -76,54 +78,6 @@ function messageOf(error: unknown): string {
   if (isEccError(error)) return error.message;
   if (error instanceof Error) return error.message;
   return 'Something went wrong. Please check the values and try again.';
-}
-
-/** A multi-line text box with a label, in the number font. */
-function TextArea({
-  id,
-  label,
-  value,
-  onChange,
-  rows = 5,
-  readOnly = false,
-  maxLength,
-  hint,
-  mono = false,
-  testId,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange?: (value: string) => void;
-  rows?: number;
-  readOnly?: boolean;
-  maxLength?: number;
-  hint?: string;
-  mono?: boolean;
-  testId?: string;
-}) {
-  return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block text-note font-medium text-ink-soft">
-        {label}
-      </label>
-      <textarea
-        id={id}
-        value={value}
-        rows={rows}
-        readOnly={readOnly}
-        maxLength={maxLength}
-        spellCheck={false}
-        onChange={(event) => onChange?.(event.target.value)}
-        data-testid={testId}
-        className={
-          'block w-full resize-y rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink ' +
-          (mono ? 'font-mono text-note' : '')
-        }
-      />
-      {hint && <p className="mt-1 text-note text-muted">{hint}</p>}
-    </div>
-  );
 }
 
 /** The Encrypt page. */
@@ -161,6 +115,22 @@ export function EncryptPage() {
   const [decryptKeyText, setDecryptKeyText] = useState('');
   const [decryption, setDecryption] = useState<DecryptionResult | null>(null);
   const [decryptError, setDecryptError] = useState<string | null>(null);
+
+  // The Manipulate card starts afresh (with this block loaded) each time "Manipulate it"
+  // is pressed; the version number is its key.
+  const [manipulate, setManipulate] = useState({ block: '', version: 0 });
+
+  /** Scroll to a card and move the keyboard focus to its heading. */
+  function jumpTo(headingId: string) {
+    // After a state change the card may render a moment later, so wait one frame.
+    window.requestAnimationFrame(() => {
+      const heading = document.getElementById(headingId);
+      if (!heading) return;
+      heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+  }
 
   const explorerP = checkPoint(explorer.curveCheck.curve, explorer.state.pointP, 'P').point;
   const setting = useMemo<EncryptSetting | null>(() => {
@@ -466,9 +436,9 @@ export function EncryptPage() {
           value={mode}
           onChange={setMode}
           options={[
-            { id: 'quick', label: 'Quick' },
+            { id: 'quick', label: 'Tool' },
             { id: 'learn', label: 'Learn' },
-            { id: 'lab', label: 'Tampering lab' },
+            { id: 'lab', label: 'Guided lab' },
           ]}
           testId="encrypt-mode"
         />
@@ -476,6 +446,28 @@ export function EncryptPage() {
           Lecture example
         </Button>
       </div>
+
+      {/* The three jobs of the page, each one click away. */}
+      {mode !== 'lab' && (
+        <nav aria-label="Jump to" className="flex flex-wrap gap-2" data-testid="encrypt-jump">
+          {(
+            [
+              ['encrypt-heading', 'Encrypt'],
+              ['manipulate-heading', 'Manipulate'],
+              ['decrypt-heading', 'Decrypt'],
+            ] as const
+          ).map(([target, label]) => (
+            <Button
+              key={target}
+              size="sm"
+              aria-label={`Jump to ${label}`}
+              onClick={() => jumpTo(target)}
+            >
+              {label}
+            </Button>
+          ))}
+        </nav>
+      )}
 
       {mode === 'lab' ? (
         <TamperLab />
@@ -845,6 +837,19 @@ export function EncryptPage() {
                     <Button size="sm" icon="send" onClick={sendToBob} data-testid="send-to-bob">
                       Send to Bob
                     </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setManipulate((current) => ({
+                          block: encryption.block,
+                          version: current.version + 1,
+                        }));
+                        jumpTo('manipulate-heading');
+                      }}
+                      data-testid="manipulate-this"
+                    >
+                      Manipulate it
+                    </Button>
                   </div>
                 </div>
               )}
@@ -864,11 +869,28 @@ export function EncryptPage() {
             </Card>
           )}
 
+          {/* ---------- Anyone changes the ciphertext ---------- */}
+          <Card as="section" aria-labelledby="manipulate-heading" className="p-5">
+            <CardHeader
+              id="manipulate-heading"
+              title={learn ? '4. Eve changes the ciphertext' : '4. Manipulate'}
+              description="Change any ciphertext without the private key, then decrypt both versions to compare."
+            />
+            <div className="mt-4">
+              <ManipulateTool
+                key={manipulate.version}
+                initialBlock={manipulate.block}
+                keyText={useOtherKey ? '' : nBText}
+                onGuidedLab={() => setMode('lab')}
+              />
+            </div>
+          </Card>
+
           {/* ---------- Bob decrypts ---------- */}
           <Card as="section" aria-labelledby="decrypt-heading" className="p-5">
             <CardHeader
               id="decrypt-heading"
-              title={learn ? '4. Bob decrypts' : '4. Decrypt'}
+              title={learn ? '5. Bob decrypts' : '5. Decrypt'}
               description="Paste a ciphertext and the matching private key."
             />
             <form onSubmit={handleDecrypt} noValidate className="mt-4 space-y-4">
