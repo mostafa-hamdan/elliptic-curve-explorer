@@ -196,8 +196,10 @@ test.describe('Help page', () => {
   test('answers questions and lists the shortcuts', async ({ page }) => {
     await page.goto('/help');
     await expect(page).toHaveTitle('Help · OnCurve');
+    await page.goto('/help/faq');
     await page.getByText('Why must p be a prime greater than 3?').click();
-    await expect(page.getByText(/Division mod p always works when p is prime/)).toBeVisible();
+    await expect(page.getByText(/division mod p always works when p is prime/)).toBeVisible();
+    await page.goto('/help/shortcuts');
     await expect(page.getByTestId('shortcuts-table')).toContainText('Jump to the prime p box');
   });
 });

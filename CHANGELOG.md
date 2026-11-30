@@ -6,6 +6,10 @@ All changes a user can see are listed here, newest first.
 
 ### Changed
 
+- Help has one page per section, with a side menu (a drop-down on phones): Getting started,
+  Questions and answers, Troubleshooting, Keyboard shortcuts, How it works, Security design,
+  Limitations and About. /limitations and /security still work and lead there. On phones
+  the main menu has its own row, so every item shows.
 - AI mode uses OpenAI only: the setting for choosing a provider and the second provider
   are gone. Without OPENAI_API_KEY the offline helper answers, as before.
 

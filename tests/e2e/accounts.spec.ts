@@ -278,7 +278,7 @@ test.describe('accounts', () => {
 
   test('the Security page explains every protection', async ({ page }) => {
     await page.goto('/security');
-    await expect(page).toHaveTitle('Security · OnCurve');
+    await expect(page).toHaveTitle('Security design · OnCurve');
     await expect(page.getByTestId('protections').locator('li')).toHaveCount(11);
     await expect(page.getByTestId('protections')).toContainText('Confirm it’s you');
     // The browser tests run with no AI key, so the page must say nothing leaves the server.

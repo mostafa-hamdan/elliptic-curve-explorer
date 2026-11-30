@@ -54,7 +54,7 @@ test.describe('export', () => {
   test('the printable report shows every result and is ready to print', async ({ page }) => {
     await openExplorer(page);
     // Moving within the app keeps the work; reloading would start afresh.
-    await page.getByRole('link', { name: 'What this app cannot do' }).click();
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Limitations' }).click();
     await page.evaluate(() => {
       window.history.pushState({}, '', '/report');
       window.dispatchEvent(new PopStateEvent('popstate'));

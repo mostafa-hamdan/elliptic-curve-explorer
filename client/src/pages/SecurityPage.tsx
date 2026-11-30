@@ -113,10 +113,10 @@ const PROTECTIONS: Protection[] = [
 
 /** The Security page. */
 export function SecurityPage() {
-  usePageTitle('Security');
+  usePageTitle('Security design');
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-ink">Security</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-ink">Security design</h1>
       <p className="mt-1 max-w-3xl text-muted">
         How OnCurve protects your account. An account is optional: every calculation works without
         one, and nothing you calculate is sent anywhere unless you are signed in.

@@ -42,7 +42,7 @@ export function AuthLayout({ title, description, children, footer }: AuthLayoutP
       {footer && <div className="mt-4 space-y-1 text-center text-sm text-ink-soft">{footer}</div>}
       <p className="mt-6 text-center text-note text-muted">
         An account only adds saving: every calculation works without one.{' '}
-        <Link to="/security" className="font-medium text-primary hover:underline">
+        <Link to="/help/security" className="font-medium text-primary hover:underline">
           How your account is protected
         </Link>
       </p>

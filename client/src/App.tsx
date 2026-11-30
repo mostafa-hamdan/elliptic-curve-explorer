@@ -5,10 +5,18 @@
  * state sits above the routes on purpose, so visiting another page and coming back does
  * not lose any work.
  */
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './components/layout/AppShell.tsx';
 import { AuthProvider } from './features/auth/AuthContext.tsx';
 import { ExplorerProvider } from './features/explorer/ExplorerContext.tsx';
+import {
+  AboutSection,
+  FaqSection,
+  GettingStarted,
+  HowItWorksSection,
+  ShortcutsSection,
+  TroubleshootingSection,
+} from './features/help/HelpSections.tsx';
 import { PreferencesProvider } from './features/preferences/PreferencesContext.tsx';
 import { ShellProvider } from './features/shell/ShellContext.tsx';
 import { TutorialProvider } from './features/tutorial/TutorialContext.tsx';
@@ -45,10 +53,23 @@ export function App() {
                     <Route path="learn" element={<LearnPage />} />
                     <Route path="learn/:topic" element={<LearnTopicPage />} />
                     <Route path="practice" element={<PracticePage />} />
-                    <Route path="help" element={<HelpPage />} />
+                    <Route path="help" element={<HelpPage />}>
+                      <Route index element={<GettingStarted />} />
+                      <Route path="faq" element={<FaqSection />} />
+                      <Route path="troubleshooting" element={<TroubleshootingSection />} />
+                      <Route path="shortcuts" element={<ShortcutsSection />} />
+                      <Route path="how-it-works" element={<HowItWorksSection />} />
+                      <Route path="security" element={<SecurityPage />} />
+                      <Route path="limitations" element={<LimitationsPage />} />
+                      <Route path="about" element={<AboutSection />} />
+                    </Route>
+                    {/* The old addresses keep working (links in the report and slides). */}
+                    <Route
+                      path="limitations"
+                      element={<Navigate to="/help/limitations" replace />}
+                    />
+                    <Route path="security" element={<Navigate to="/help/security" replace />} />
                     <Route path="report" element={<ReportPage />} />
-                    <Route path="limitations" element={<LimitationsPage />} />
-                    <Route path="security" element={<SecurityPage />} />
                     <Route path="signin" element={<SignInPage />} />
                     <Route path="signup" element={<SignUpPage />} />
                     <Route path="recover" element={<RecoverPage />} />

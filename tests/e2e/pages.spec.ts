@@ -256,7 +256,7 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     name: 'help',
     open: async (page) => {
       await page.goto('/help');
-      await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
     },
   },
   {
@@ -317,9 +317,13 @@ test.describe('navigation and pages', () => {
 
     await page
       .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Help' })
+      .click();
+    await page
+      .getByRole('navigation', { name: 'Help' })
       .getByRole('link', { name: 'Limitations' })
       .click();
-    await expect(page).toHaveURL(/\/limitations$/);
+    await expect(page).toHaveURL(/\/help\/limitations$/);
     await expect(page).toHaveTitle('Limitations · OnCurve');
     await expect(page.getByTestId('limitations-list').locator('li')).toHaveCount(8);
     await expect(page.getByTestId('limitations-list')).toContainText('only its sign-in name');
@@ -333,16 +337,53 @@ test.describe('navigation and pages', () => {
     await expect(page.getByTestId('points-total')).toHaveText('28');
   });
 
-  test('the footer link opens the Limitations page', async ({ page }) => {
+  test('the footer links open Limitations, Security design and About in Help', async ({ page }) => {
     await openExplorer(page);
-    await page.getByRole('link', { name: 'What this app cannot do' }).click();
+    const footer = page.getByRole('contentinfo');
+    await footer.getByRole('link', { name: 'Limitations' }).click();
+    await expect(page).toHaveURL(/\/help\/limitations$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Limitations' })).toBeVisible();
+    await footer.getByRole('link', { name: 'Security design' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Security' })).toBeVisible();
+    await footer.getByRole('link', { name: 'About' }).click();
+    await expect(page.getByTestId('team').locator('li')).toHaveCount(4);
   });
 
-  test('a page address opened directly works (no 404 from the server)', async ({ page }) => {
-    const response = await page.goto('/limitations');
+  test('a page address opened directly works, and the old addresses redirect', async ({ page }) => {
+    const response = await page.goto('/help/limitations');
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1, name: 'Limitations' })).toBeVisible();
+    await page.goto('/limitations');
+    await expect(page).toHaveURL(/\/help\/limitations$/);
+    await page.goto('/security');
+    await expect(page).toHaveURL(/\/help\/security$/);
+    await expect(page.getByTestId('protections')).toBeVisible();
+  });
+
+  test('Help has one page per section, with a menu that becomes a drop-down on phones', async ({
+    page,
+  }) => {
+    await page.goto('/help');
+    const menu = page.getByRole('navigation', { name: 'Help' });
+    for (const [label, heading] of [
+      ['Questions and answers', 'Questions and answers'],
+      ['Troubleshooting', 'Troubleshooting'],
+      ['Keyboard shortcuts', 'Keyboard shortcuts'],
+      ['How it works', 'How it works'],
+      ['About', 'About'],
+      ['Getting started', 'Getting started'],
+    ] as const) {
+      await menu.getByRole('link', { name: label, exact: true }).click();
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+      await expect(menu.getByRole('link', { name: label, exact: true })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(menu).toBeHidden();
+    await page.getByLabel('Help: choose a section').selectOption({ label: 'About' });
+    await expect(page).toHaveURL(/\/help\/about$/);
   });
 
   test('an unknown address shows the not-found page with a way back', async ({ page }) => {

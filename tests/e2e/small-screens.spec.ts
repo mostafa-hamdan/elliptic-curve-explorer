@@ -78,8 +78,9 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
   { name: 'learn', open: async (page) => void (await page.goto('/learn')) },
   { name: 'practice', open: async (page) => void (await page.goto('/practice')) },
   { name: 'help', open: async (page) => void (await page.goto('/help')) },
-  { name: 'limitations', open: async (page) => void (await page.goto('/limitations')) },
-  { name: 'security', open: async (page) => void (await page.goto('/security')) },
+  { name: 'help-faq', open: async (page) => void (await page.goto('/help/faq')) },
+  { name: 'limitations', open: async (page) => void (await page.goto('/help/limitations')) },
+  { name: 'security', open: async (page) => void (await page.goto('/help/security')) },
   { name: 'signup', open: async (page) => void (await page.goto('/signup')) },
   {
     name: 'assistant',

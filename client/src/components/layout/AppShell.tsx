@@ -28,7 +28,6 @@ export const NAV_ITEMS: ReadonlyArray<{ to: string; label: string }> = [
   { to: '/learn', label: 'Learn' },
   { to: '/practice', label: 'Practice' },
   { to: '/help', label: 'Help' },
-  { to: '/limitations', label: 'Limitations' },
 ];
 
 interface HeaderButtonProps {
@@ -184,10 +183,10 @@ export function AppShell() {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur print:hidden">
-        <div className="mx-auto flex h-14 w-full max-w-[1480px] items-center gap-3 px-4 sm:gap-6 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center gap-x-3 px-4 md:h-14 md:flex-nowrap md:gap-6 sm:px-6">
           <NavLink
             to={HOME_PATH}
-            className="flex shrink-0 items-center gap-2.5 rounded-lg"
+            className="flex h-14 shrink-0 items-center gap-2.5 rounded-lg md:h-auto"
             title="OnCurve home"
           >
             <Logo size={30} />
@@ -204,7 +203,7 @@ export function AppShell() {
           <nav
             aria-label="Main"
             data-tour="nav"
-            className="-mx-1 flex min-w-0 items-center gap-1 overflow-x-auto px-1 py-1"
+            className="order-last -mx-1 flex w-full min-w-0 items-center justify-between gap-1 border-t border-line px-1 py-1.5 md:order-none md:w-auto md:justify-start md:border-0 md:py-1"
           >
             {NAV_ITEMS.map((item) => (
               <NavLink
@@ -272,11 +271,14 @@ export function AppShell() {
             >
               Keyboard shortcuts
             </button>
-            <NavLink to="/security" className="font-medium text-primary hover:underline">
-              Security
+            <NavLink to="/help/limitations" className="font-medium text-primary hover:underline">
+              Limitations
             </NavLink>
-            <NavLink to="/limitations" className="font-medium text-primary hover:underline">
-              What this app cannot do
+            <NavLink to="/help/security" className="font-medium text-primary hover:underline">
+              Security design
+            </NavLink>
+            <NavLink to="/help/about" className="font-medium text-primary hover:underline">
+              About
             </NavLink>
             <a
               href={ISSUES_URL}

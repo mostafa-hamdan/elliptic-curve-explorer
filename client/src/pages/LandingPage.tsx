@@ -8,6 +8,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Icon, type IconName } from '../components/ui/Icon.tsx';
 import { useAuth } from '../features/auth/AuthContext.tsx';
+import { TEAM } from '../features/help/HelpSections.tsx';
 import { CurveHero } from '../features/landing/CurveHero.tsx';
 import { LEARN_TOPICS } from '../features/learn/topics.tsx';
 import { LIST_POINTS_MAX_P, MAX_FIELD_BITS } from '@shared/ecc/index.ts';
@@ -16,7 +17,6 @@ import { grouped } from '../lib/format.ts';
 import { EXPLORER_PATH, ISSUES_URL, REPO_URL } from '../lib/paths.ts';
 
 /** The team, shown in the About section. */
-export const TEAM: readonly string[] = ['Mostafa', 'Maroun', 'Dimitri', 'Maher'];
 
 /** Sections listed in the in-page menu, in order. */
 const SECTIONS: ReadonlyArray<{ id: string; label: string }> = [
@@ -492,7 +492,7 @@ export function LandingPage() {
           </ul>
         </div>
         <p className="mt-8 text-sm">
-          <Link to="/security" className="font-medium text-primary hover:underline">
+          <Link to="/help/security" className="font-medium text-primary hover:underline">
             Read how each protection works
           </Link>
         </p>
@@ -531,7 +531,7 @@ export function LandingPage() {
           </Question>
           <Question q="Which browsers does it support?">
             It is built and tested with current versions of Chrome and Edge. See the{' '}
-            <Link to="/limitations" className="font-medium text-primary hover:underline">
+            <Link to="/help/limitations" className="font-medium text-primary hover:underline">
               Limitations
             </Link>{' '}
             page for everything the app does not do.
