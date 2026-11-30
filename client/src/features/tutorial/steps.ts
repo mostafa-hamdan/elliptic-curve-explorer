@@ -59,7 +59,7 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
     target: 'multiply-k',
     tab: 'multiply',
     title: 'Multiply by a scalar',
-    body: 'Enter k and get the double-and-add table: one row per bit, and any row opens to show its own working. This works for 256-bit numbers too.',
+    body: 'Enter k and get the double-and-add table: one row per bit, and any row opens to show its own working. This works for 256-bit numbers too. Going backwards, below the table, finds k from P and Q by trying.',
   },
   {
     target: 'nav',

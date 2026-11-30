@@ -62,32 +62,36 @@ setup. An account is optional: every calculation works as a guest.
   the line y ≡ λx + c wrapping around the square through P, Q and −R.
 - **Multiply a point** by any scalar up to 1024 bits with the double-and-add table; any
   row opens to show its own working. An animation walks P, 2P, 3P, … back to O.
-  Going backwards, it finds k from P and Q by trying (the discrete logarithm), and it
-  times double-and-add against repeated addition.
+  "Going backwards" (closed until opened) finds k from P and Q by trying (the discrete
+  logarithm), and times double-and-add against repeated addition.
 
-- **Encrypt** page (EC ElGamal, in the browser only): Bob's keys, text encoded as points
-  (Koblitz on large curves, a point table on classroom curves), encryption to a ciphertext
-  you can copy or download, and decryption. **Manipulate** changes any ciphertext without
-  the key (edit C1 or C2, add a point D, replace known text, drop, repeat or reorder pairs)
-  and decrypts the original and the changed version side by side. Key exchange (ECDH)
-  shows Alice and Bob reaching the same point. A guided lab tells the
-  "PAY 10 → PAY 90" story and the reused-k attack.
+- **Encrypt** page (EC ElGamal, in the browser only): a compact bar for the curve and
+  Bob's keys, then four tabs with their own addresses. **Encrypt** turns text into points
+  (Koblitz on large curves, a point table on classroom curves) and gives a ciphertext to
+  copy or download. **Manipulate** changes any ciphertext without the key (edit C1 or C2,
+  add a point D, replace known text, drop, repeat or reorder pairs) and decrypts the
+  original and the changed version side by side. **Decrypt** reads it back with the
+  private key. **Key exchange** (ECDH) shows Alice and Bob reaching the same point. One
+  "Show the steps" switch adds the full working; the lecture example fills everything in.
 
 **Learning**
 
-- **Learn ECC** topics: five short reads (what an elliptic curve is, point addition,
-  scalar multiplication, ECC in real life with P-256 and secp256k1, and encryption with
-  ECC), each with a worked example computed by the engine and a button that opens it in
-  the app.
-- **Learn** page: the curve over the real numbers with the chord-and-reflect picture, next
-  to the same addition mod p; double-and-add; why ECC is secure, with a key exchange worked
-  out by the engine.
-- **Practice** mode: solve an addition, a doubling, an inverse, an on-curve check or a
-  multiplication by hand; the app checks each step and points to the first mistake.
+- **Learn**: ten short topics, one per page, with a numbered list at the side (a
+  drop-down on phones) and Previous and Next: elliptic curves, adding points (live
+  pictures over the reals and mod p), the point at infinity and inverses, scalar
+  multiplication, why it is hard to reverse (the discrete logarithm), key exchange (ECDH),
+  encryption with EC ElGamal, the tampering lab ("PAY 10 → PAY 90" and the reused-k
+  attack), and ECC in real life with P-256 and secp256k1. Every worked example is computed
+  by the engine, and "Try it yourself" opens it in the Explorer or on the Encrypt page.
+- **Test yourself**, the last Learn topic: solve an addition, a doubling, an inverse, an
+  on-curve check or a multiplication by hand; the app checks each step and points to the
+  first mistake.
 - **Assistant**: answers questions and explains your last result from the engine's own
   step data. It works offline; with an OpenAI key on the server and a signed-in user it
   can use AI mode, whose tools are backed by the same engine.
-- Guided **tour** on the first visit (replayable), **Help** page, keyboard shortcuts.
+- Guided **tour** on the first visit (replayable); **Help** with one page per section
+  (getting started, questions, troubleshooting, shortcuts, how it works, security design,
+  limitations, about); keyboard shortcuts.
 
 **Comfort and export**
 
@@ -109,14 +113,14 @@ setup. An account is optional: every calculation works as a guest.
 |                                                                                   |                                                                                               |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | ![All points with the plot and the table](client/public/screens/points-light.jpg) | ![Point addition with every step](client/public/screens/add-dark.jpg)                         |
-| ![A 256-bit multiplication](client/public/screens/multiply-light.jpg)             | ![Practice mode](client/public/screens/practice-dark.jpg)                                     |
+| ![A 256-bit multiplication](client/public/screens/multiply-light.jpg)             | ![Test yourself](client/public/screens/practice-dark.jpg)                                     |
 | ![The real-number view with the lecture example](docs/screenshots/real-light.jpg) | ![Manipulate: PAY 10 changed to PAY 90 without the key](docs/screenshots/manipulate-dark.jpg) |
 
 The pictures are taken from the running app by `npx tsx scripts/capture-screens.ts`.
 
 ## Limitations
 
-Stated openly, and also on the app's Limitations page:
+Stated openly, and also in the app under Help → Limitations:
 
 - Listing every point works up to p = 200,000; adding and multiplying work for any prime
   up to 1024 bits, including the 256-bit curves.
@@ -149,7 +153,7 @@ never paste one anywhere else.
 **What OpenAI receives.** The question, the last few messages of the chat, a short
 description of the current curve and points, and the results of the engine's tools; never
 an email address or a password. Requests ask it not to store the response
-(`store: false`). The assistant panel and the Security page say when AI mode is on.
+(`store: false`). The assistant panel and Help → Security design say when AI mode is on.
 
 **Restricting an OpenAI key.** The app calls one endpoint only, the Responses API:
 `POST https://api.openai.com/v1/responses`, with function calling. It does not use Chat

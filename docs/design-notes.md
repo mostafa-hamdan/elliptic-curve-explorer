@@ -22,7 +22,7 @@ These are meant as raw material for the project report.
 - **Size limits: p and k up to 1024 bits; inputs up to 400 characters.** Real curves use
   256 to 521 bits. The limits keep every calculation instant and stop absurd input early.
 - **Primality: Miller-Rabin with the first 24 primes as bases.** Proven correct below
-  about 3.3 × 10²⁴; probabilistic above. This is stated on the Limitations page.
+  about 3.3 × 10²⁴; probabilistic above. This is stated under Help → Limitations.
 - **Hexadecimal input** (0x…) is accepted everywhere, because the published constants of
   real curves are written in hex. Output is decimal, like the hand method.
 
@@ -120,7 +120,7 @@ These are meant as raw material for the project report.
   font size (87.5 % to 125 % of the browser's own size).
 - **The guided tour skips any part that is not on screen** after waiting up to a second,
   so it never points at nothing.
-- **Practice accepts any congruent answer** (−3 for 20 mod 23) and suggests the reduced form.
+- **Test yourself accepts any congruent answer** (−3 for 20 mod 23) and suggests the reduced form.
 - **The password rules (with a 49,000-word list) load only on password forms**, keeping the
   main page small.
 
