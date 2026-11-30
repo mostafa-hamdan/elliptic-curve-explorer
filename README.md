@@ -179,7 +179,7 @@ prose, such as "a 256-bit curve", are not checked.
 
     npm run dev        # website with live reload on http://localhost:5173 (run `npm run serve` too for the API)
     npm run check      # lint, type check, unit, property and server tests
-    npm run test:e2e   # browser tests (first time: npx playwright install chromium)
+    npm run test:e2e   # browser tests in Chromium (first time: npx playwright install chromium)
 
 | Folder        | What lives there                                                    |
 | ------------- | ------------------------------------------------------------------- |

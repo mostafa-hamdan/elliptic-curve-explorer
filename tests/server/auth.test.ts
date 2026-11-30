@@ -185,7 +185,7 @@ describe('sign-in and sessions', () => {
     const second = new TestBrowser(
       app,
       '198.51.100.10',
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Firefox/131.0',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
     );
     await second.start();
     await second.request('POST', '/api/auth/signin', {
@@ -196,7 +196,7 @@ describe('sign-in and sessions', () => {
     const list = (await first.request('GET', '/api/account/sessions')).json().sessions;
     expect(list).toHaveLength(2);
     const other = list.find((item: { current: boolean }) => !item.current);
-    expect(other.device).toBe('Firefox on macOS');
+    expect(other.device).toBe('Safari on macOS');
     await first.request('DELETE', `/api/account/sessions/${other.id}`);
     expect((await second.start()).json().user).toBeNull();
     expect((await first.start()).json().user.email).toBe('ivy@example.com');

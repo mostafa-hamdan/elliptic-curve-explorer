@@ -33,7 +33,7 @@ export const test = base.extend<{ consoleGuard: void; skipTour: void }>({
       });
       page.on('pageerror', (error) => problems.push(`[uncaught] ${error.message}`));
       // If the browser's page process dies, keep the last console lines: they are the only
-      // clue in the test report (Firefox on CI has crashed this way).
+      // clue in the test report.
       const recent: string[] = [];
       page.on('console', (message) => {
         recent.push(`[${message.type()}] ${message.text()}`.slice(0, 200));

@@ -12,7 +12,7 @@ All changes a user can see are listed here, newest first.
 ### Fixed
 
 - Signing out no longer leaves an uncaught error in the console when the browser drops the
-  request (Firefox does when you leave the page at once); the session is re-read instead.
+  request (some browsers do when you leave the page at once); the session is re-read instead.
 
 ### Added
 

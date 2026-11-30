@@ -193,7 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api('POST', '/api/auth/signout');
     } catch {
       // The request did not get through: the server is down, or the browser dropped it
-      // because the page is being left (Firefox does that). Ask again who is signed in,
+      // because the page is being left (some browsers do that). Ask again who is signed in,
       // so the screen shows the truth either way. Never throws, so callers need no catch.
       await refresh();
       return;

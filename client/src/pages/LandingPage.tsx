@@ -530,7 +530,7 @@ export function LandingPage() {
             and other curve shapes, such as Curve25519, are not covered.
           </Question>
           <Question q="Which browsers does it support?">
-            Current versions of Chrome, Edge and Firefox. See the{' '}
+            It is built and tested with current versions of Chrome and Edge. See the{' '}
             <Link to="/limitations" className="font-medium text-primary hover:underline">
               Limitations
             </Link>{' '}

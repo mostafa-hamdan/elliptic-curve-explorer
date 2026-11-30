@@ -298,7 +298,7 @@ describe('the security log', () => {
     const other = new TestBrowser(
       app,
       '198.51.100.70',
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Firefox/130.0',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
     );
     await other.start();
     await other.request('POST', '/api/auth/signin', {
@@ -334,7 +334,7 @@ describe('the security log', () => {
       'New recovery codes created',
       'Two-factor authentication turned off',
       'Failed sign-in: wrong password',
-      'Signed out another browser (Firefox on macOS)',
+      'Signed out another browser (Safari on macOS)',
       'Signed out of all devices',
       'Signed in',
     ]) {

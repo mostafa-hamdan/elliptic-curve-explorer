@@ -132,13 +132,5 @@ These are meant as raw material for the project report.
   everything, which is the simplest thing for someone running the project once.
 - **The server runs TypeScript directly** (through `tsx`), so there is no separate build
   step for it.
-- **Browser tests** run in Chromium by default; the installed Microsoft Edge can be
-  added locally with `PW_EDGE=1`. Both pass in full.
-- **Firefox works; its CI job does not block.** The app was checked by hand in Firefox.
-  On CI (Linux machines without a graphics card) headless Firefox sometimes ends a test
-  with "Page crashed", always on the Explorer page, while choosing an example curve or
-  running the accessibility check. Nothing in the app's own output points to a bug, and
-  Playwright's Firefox build does not start on the development laptop, so it cannot be
-  reproduced there; drawing in software did not change it, and the page logs nothing before
-  it crashes. It is treated as a problem of the test machine: the Firefox job records the
-  last console lines when a page crashes, and does not block a change.
+- **Browser tests run in Chromium**, locally and on CI; the installed Microsoft Edge can
+  be added locally with `PW_EDGE=1`. Both pass in full.

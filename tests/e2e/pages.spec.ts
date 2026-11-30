@@ -385,8 +385,7 @@ test.describe('navigation and pages', () => {
     );
   });
 
-  test('the copy button copies the result', async ({ page, context, browserName }) => {
-    test.skip(browserName !== 'chromium', 'clipboard permissions can only be granted in Chromium');
+  test('the copy button copies the result', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openExplorer(page);
     await openTab(page, 'Add points');
