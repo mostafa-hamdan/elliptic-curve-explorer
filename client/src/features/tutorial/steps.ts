@@ -68,8 +68,8 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   },
   {
     target: 'nav',
-    title: 'Learn, practice and get help',
-    body: 'Learn explains elliptic curves in pictures, Practice lets you solve steps by hand and checks them, and Help answers common questions.',
+    title: 'Learn and get help',
+    body: 'Learn explains elliptic curves one short topic at a time, from the curve itself to encryption, and ends with Test yourself, which checks the steps you work out by hand. Help answers common questions.',
   },
   {
     target: 'assistant',

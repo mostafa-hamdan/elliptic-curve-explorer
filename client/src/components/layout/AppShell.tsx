@@ -26,7 +26,6 @@ export const NAV_ITEMS: ReadonlyArray<{ to: string; label: string }> = [
   { to: EXPLORER_PATH, label: 'Explorer' },
   { to: ENCRYPT_PATH, label: 'Encrypt' },
   { to: '/learn', label: 'Learn' },
-  { to: '/practice', label: 'Practice' },
   { to: '/help', label: 'Help' },
 ];
 
@@ -163,12 +162,33 @@ function AccountButton() {
   );
 }
 
+/**
+ * Start each new page at the top, as a browser does for ordinary links; an address with a
+ * #part, such as /explorer#backwards, scrolls to that part instead. The Encrypt page
+ * scrolls to its own parts (/encrypt/manipulate and so on).
+ */
+function useScrollOnNavigate(): void {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      // Wait a frame: the page holding the part may still be drawing.
+      const frame = window.requestAnimationFrame(() => {
+        document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView();
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    if (!pathname.startsWith(`${ENCRYPT_PATH}/`)) window.scrollTo(0, 0);
+    return undefined;
+  }, [pathname, hash]);
+}
+
 /** Page frame. The current page is rendered where `<Outlet />` sits. */
 export function AppShell() {
   const { theme, toggleTheme } = usePreferences();
   const { openPanel } = useShell();
   const isLanding = useLocation().pathname === HOME_PATH;
   useGlobalShortcuts();
+  useScrollOnNavigate();
 
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
 

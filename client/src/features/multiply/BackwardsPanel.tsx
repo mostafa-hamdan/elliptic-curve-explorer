@@ -134,8 +134,10 @@ export function BackwardsPanel({ curve, P, k, initialQ }: BackwardsPanelProps) {
 
   return (
     <section
+      // The Learn topic on the discrete logarithm links here as /explorer#backwards.
+      id="backwards"
       aria-labelledby="backwards-heading"
-      className="space-y-4 rounded-xl border border-line p-4"
+      className="scroll-mt-20 space-y-4 rounded-xl border border-line p-4"
       data-testid="backwards"
     >
       <div>

@@ -1,6 +1,7 @@
 /**
- * The tampering lab on the Encrypt page: Alice encrypts a short message to Bob with
- * EC ElGamal, and the visitor plays Eve, who sits between them without Bob's private key.
+ * The tampering lab, shown in the Learn topic of the same name: Alice encrypts a short
+ * message to Bob with EC ElGamal, and the visitor plays Eve, who sits between them without
+ * Bob's private key.
  * Eve edits, shifts, swaps, drops, duplicates and forges ciphertext pairs, and exploits a
  * reused k; Bob's screen shows what he reads after each change. The lesson: ElGamal hides
  * the content but does nothing to stop changes. The attacks live in tamper.ts.
@@ -21,6 +22,7 @@ import { InputField } from '../../components/ui/InputField.tsx';
 import { SelectField } from '../../components/ui/SelectField.tsx';
 import { pointText } from '../../lib/format.ts';
 import { PairsTable, rowsOf, type PairRow } from './PairsTable.tsx';
+import { LAB_KEY, LAB_MESSAGE, LAB_SETTING_ID } from './examples.ts';
 import { settingFor } from './setting.ts';
 import {
   decryptPairs,
@@ -33,12 +35,12 @@ import {
 } from './tamper.ts';
 
 /** The lab's fixed setting: the lecture curve E179(2, 7), whose table writes ASCII text. */
-const SETTING = settingFor('lecture-e179-2-7', { curve: null, P: undefined }, null)!;
+const SETTING = settingFor(LAB_SETTING_ID, { curve: null, P: undefined }, null)!;
 const CURVE = SETTING.curve;
 const TABLE = SETTING.table!;
 const DOMAIN = { curve: CURVE, G: SETTING.G, n: SETTING.n };
 /** Bob's private key in the lab (shown openly: this is a demonstration). */
-const NB = 37n;
+const NB = LAB_KEY;
 const PB = publicKeyOf(DOMAIN, NB);
 
 /**
@@ -77,7 +79,7 @@ const bobReads = (rows: readonly PairRow[]) =>
 
 /** The whole lab. */
 export function TamperLab() {
-  const [message, setMessage] = useState('PAY 10');
+  const [message, setMessage] = useState(LAB_MESSAGE);
   const [sent, setSent] = useState<{ text: string; rows: PairRow[] } | null>(null);
   const [rows, setRows] = useState<PairRow[]>([]);
   const [log, setLog] = useState<string[]>([]);

@@ -1,11 +1,13 @@
 /**
  * The Encrypt page: type text, encrypt it with EC ElGamal (the lecture's scheme) for Bob's
  * public key, get a ciphertext to copy or download, and decrypt it with his private key.
- * Quick mode shows only what is needed; Learn mode lays it out as Bob and Alice with every
- * step. Everything runs in this browser: keys, messages and decrypted text are never sent
+ * Tool mode shows only what is needed; Learn mode lays it out as Bob and Alice with every
+ * step. An address such as /encrypt/manipulate opens at that part, and a Learn topic can
+ * hand over a worked example to load. Everything runs in this browser: keys, messages and decrypted text are never sent
  * to the server, saved in the history, or given to the assistant.
  */
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import {
   decodeMessage,
   encodeText,
@@ -48,7 +50,7 @@ import {
 } from '../features/encrypt/EncryptSteps.tsx';
 import { KeyExchangeCard } from '../features/encrypt/KeyExchangeCard.tsx';
 import { ManipulateTool } from '../features/encrypt/ManipulateTool.tsx';
-import { TamperLab } from '../features/encrypt/TamperLab.tsx';
+import { LAB_KEY, LAB_SETTING_ID, labCiphertext } from '../features/encrypt/examples.ts';
 import {
   DEFAULT_SETTING,
   EXPLORER_SETTING,
@@ -64,8 +66,19 @@ import { TextArea } from '../components/ui/TextArea.tsx';
 import { downloadText } from '../lib/download.ts';
 import { pointText, shortNumber } from '../lib/format.ts';
 import { usePageTitle } from '../lib/usePageTitle.ts';
+import { NotFoundPage } from './NotFoundPage.tsx';
 
-type Mode = 'quick' | 'learn' | 'lab';
+type Mode = 'quick' | 'learn';
+
+/** The parts of the page an address can open, and the heading each one scrolls to. */
+const PARTS: Record<string, string> = {
+  manipulate: 'manipulate-heading',
+  decrypt: 'decrypt-heading',
+  'key-exchange': 'ecdh-heading',
+};
+
+/** A worked example a Learn topic asks the page to load. */
+type Example = 'lecture' | 'pay-10';
 type MessageKind = 'text' | 'point';
 type PointKind = 'typed' | 'number';
 
@@ -86,6 +99,10 @@ export function EncryptPage() {
   usePageTitle('Encrypt');
   const explorer = useExplorer();
   const job = useCryptoJob();
+  const { tab } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const unknownPart = tab !== undefined && !(tab in PARTS);
 
   const [mode, setMode] = useState<Mode>('quick');
   const [settingId, setSettingId] = useState(DEFAULT_SETTING);
@@ -400,6 +417,37 @@ export function EncryptPage() {
     }
   }
 
+  /** The tampering lab's example: "PAY 10" encrypted for Bob, loaded into Manipulate. */
+  function payTenExample() {
+    setSettingId(LAB_SETTING_ID);
+    setChosenG(null);
+    setUseOtherKey(false);
+    setNBText(LAB_KEY.toString());
+    setEncryption(null);
+    setManipulate((current) => ({ block: labCiphertext(), version: current.version + 1 }));
+    jumpTo('manipulate-heading');
+  }
+
+  // Open the part the address names, each time the address changes.
+  useEffect(() => {
+    const heading = tab ? PARTS[tab] : undefined;
+    if (heading) jumpTo(heading);
+  }, [tab, location.key]);
+
+  // Load the example a Learn topic handed over, once: the address keeps no trace of it, so
+  // reloading the page does not load it again.
+  const handledExample = useRef<string | null>(null);
+  useEffect(() => {
+    const example = (location.state as { example?: Example } | null)?.example;
+    if (!example || handledExample.current === location.key) return;
+    handledExample.current = location.key;
+    if (example === 'lecture') void lectureExample();
+    else payTenExample();
+    navigate(location.pathname, { replace: true, state: null });
+    // The helpers above only set state; running again for the same visit is what the ref stops.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key]);
+
   function handleEncrypt(event: FormEvent) {
     event.preventDefault();
     void encrypt();
@@ -409,6 +457,8 @@ export function EncryptPage() {
     event.preventDefault();
     void decrypt();
   }
+
+  if (unknownPart) return <NotFoundPage />;
 
   const busy = job.progress !== null;
   const learn = mode === 'learn';
@@ -439,7 +489,6 @@ export function EncryptPage() {
           options={[
             { id: 'quick', label: 'Tool' },
             { id: 'learn', label: 'Learn' },
-            { id: 'lab', label: 'Guided lab' },
           ]}
           testId="encrypt-mode"
         />
@@ -449,539 +498,512 @@ export function EncryptPage() {
       </div>
 
       {/* The three jobs of the page, each one click away. */}
-      {mode !== 'lab' && (
-        <nav aria-label="Jump to" className="flex flex-wrap gap-2" data-testid="encrypt-jump">
-          {(
-            [
-              ['encrypt-heading', 'Encrypt'],
-              ['manipulate-heading', 'Manipulate'],
-              ['decrypt-heading', 'Decrypt'],
-              ['ecdh-heading', 'Key exchange'],
-            ] as const
-          ).map(([target, label]) => (
-            <Button
-              key={target}
-              size="sm"
-              aria-label={`Jump to ${label}`}
-              onClick={() => jumpTo(target)}
-            >
-              {label}
-            </Button>
-          ))}
-        </nav>
-      )}
+      <nav aria-label="Jump to" className="flex flex-wrap gap-2" data-testid="encrypt-jump">
+        {(
+          [
+            ['encrypt-heading', 'Encrypt'],
+            ['manipulate-heading', 'Manipulate'],
+            ['decrypt-heading', 'Decrypt'],
+            ['ecdh-heading', 'Key exchange'],
+          ] as const
+        ).map(([target, label]) => (
+          <Button
+            key={target}
+            size="sm"
+            aria-label={`Jump to ${label}`}
+            onClick={() => jumpTo(target)}
+          >
+            {label}
+          </Button>
+        ))}
+      </nav>
 
-      {mode === 'lab' ? (
-        <TamperLab />
-      ) : (
-        <>
-          {/* ---------- The public setting ---------- */}
-          <Card as="section" aria-labelledby="setting-heading" className="p-5">
-            <CardHeader
-              id="setting-heading"
-              title="1. Curve and base point"
-              description="Public: both sides agree on the curve, the base point G and its order n."
-            />
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <SelectField
-                id="encrypt-curve"
-                label="Curve"
-                value={settingId}
-                onChange={chooseSetting}
-              >
-                {SETTING_GROUPS.map((group) => (
-                  <optgroup key={group.label} label={group.label}>
-                    {group.choices.map((choice) => (
-                      <option key={choice.id} value={choice.id}>
-                        {choice.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-                <optgroup label="Your own">
-                  <option value={EXPLORER_SETTING} disabled={explorer.curveCheck.curve === null}>
-                    The Explorer's current curve
+      {/* ---------- The public setting ---------- */}
+      <Card as="section" aria-labelledby="setting-heading" className="p-5">
+        <CardHeader
+          id="setting-heading"
+          title="1. Curve and base point"
+          description="Public: both sides agree on the curve, the base point G and its order n."
+        />
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <SelectField id="encrypt-curve" label="Curve" value={settingId} onChange={chooseSetting}>
+            {SETTING_GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.choices.map((choice) => (
+                  <option key={choice.id} value={choice.id}>
+                    {choice.label}
                   </option>
-                </optgroup>
-              </SelectField>
-              {setting && !setting.fixedBase && setting.table && setting.table.length <= 2000 && (
-                <SelectField
-                  id="encrypt-base"
-                  label="Base point G"
-                  value={`${setting.G.x},${setting.G.y}`}
-                  onChange={(value) => {
-                    const [x, y] = value.split(',');
-                    setChosenG({ x: BigInt(x!), y: BigInt(y!) });
-                    setNBText('');
-                    setEncryption(null);
-                  }}
-                >
-                  {setting.table.map((point) => (
-                    <option key={`${point.x},${point.y}`} value={`${point.x},${point.y}`}>
-                      ({point.x.toString()}, {point.y.toString()})
-                    </option>
-                  ))}
-                </SelectField>
-              )}
-            </div>
-            {setting === null ? (
-              <Callout tone="warning" className="mt-4">
-                The Explorer's curve is not valid yet. Set it up on the Explorer page first.
-              </Callout>
-            ) : (
-              <div className="mt-4 space-y-3">
-                <dl className="grid gap-2 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
-                  <dt className="text-muted">Base point G</dt>
-                  <dd
-                    className="m-0 font-mono text-note wrap-anywhere text-ink"
-                    data-testid="encrypt-G"
-                  >
-                    {pointText(setting.G)}
-                    <Badge kind="public" />
-                  </dd>
-                  <dt className="text-muted">Order n of G</dt>
-                  <dd
-                    className="m-0 font-mono text-note wrap-anywhere text-ink"
-                    data-testid="encrypt-n"
-                  >
-                    {setting.n === null ? 'unknown' : shortNumber(setting.n, 30)}
-                    <Badge kind="public" />
-                  </dd>
-                </dl>
-                {setting.problem && (
-                  <Callout tone="danger" role="alert">
-                    {setting.problem}
-                  </Callout>
-                )}
-                {setting.warnings.map((warning) => (
-                  <Callout key={warning} tone="warning" data-testid="setting-warning">
-                    {warning}
-                  </Callout>
                 ))}
+              </optgroup>
+            ))}
+            <optgroup label="Your own">
+              <option value={EXPLORER_SETTING} disabled={explorer.curveCheck.curve === null}>
+                The Explorer's current curve
+              </option>
+            </optgroup>
+          </SelectField>
+          {setting && !setting.fixedBase && setting.table && setting.table.length <= 2000 && (
+            <SelectField
+              id="encrypt-base"
+              label="Base point G"
+              value={`${setting.G.x},${setting.G.y}`}
+              onChange={(value) => {
+                const [x, y] = value.split(',');
+                setChosenG({ x: BigInt(x!), y: BigInt(y!) });
+                setNBText('');
+                setEncryption(null);
+              }}
+            >
+              {setting.table.map((point) => (
+                <option key={`${point.x},${point.y}`} value={`${point.x},${point.y}`}>
+                  ({point.x.toString()}, {point.y.toString()})
+                </option>
+              ))}
+            </SelectField>
+          )}
+        </div>
+        {setting === null ? (
+          <Callout tone="warning" className="mt-4">
+            The Explorer's curve is not valid yet. Set it up on the Explorer page first.
+          </Callout>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <dl className="grid gap-2 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
+              <dt className="text-muted">Base point G</dt>
+              <dd
+                className="m-0 font-mono text-note wrap-anywhere text-ink"
+                data-testid="encrypt-G"
+              >
+                {pointText(setting.G)}
+                <Badge kind="public" />
+              </dd>
+              <dt className="text-muted">Order n of G</dt>
+              <dd
+                className="m-0 font-mono text-note wrap-anywhere text-ink"
+                data-testid="encrypt-n"
+              >
+                {setting.n === null ? 'unknown' : shortNumber(setting.n, 30)}
+                <Badge kind="public" />
+              </dd>
+            </dl>
+            {setting.problem && (
+              <Callout tone="danger" role="alert">
+                {setting.problem}
+              </Callout>
+            )}
+            {setting.warnings.map((warning) => (
+              <Callout key={warning} tone="warning" data-testid="setting-warning">
+                {warning}
+              </Callout>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        {/* ---------- Bob's keys ---------- */}
+        <Card as="section" aria-labelledby="keys-heading" className="p-5">
+          <CardHeader
+            id="keys-heading"
+            title={learn ? '2. Bob makes his keys' : '2. Keys'}
+            description="The private key nB stays with Bob; the public key PB = nB·G is given to anyone who wants to write to him."
+          />
+          <div className="mt-4 space-y-4">
+            <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={useOtherKey}
+                onChange={(event) => setUseOtherKey(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-primary"
+              />
+              I only have someone else's public key (encrypt for them; I cannot decrypt)
+            </label>
+            {useOtherKey ? (
+              <TextArea
+                id="encrypt-other-key"
+                label="Their public key PB"
+                value={otherKeyText}
+                onChange={setOtherKeyText}
+                rows={2}
+                mono
+                hint="As written on this page: (x,y) on small curves, 02… or 03… on large ones."
+              />
+            ) : (
+              <div className="flex flex-wrap items-end gap-2">
+                <TextField
+                  id="encrypt-nB"
+                  label={
+                    <>
+                      Bob's private key nB
+                      <Badge kind="secret" />
+                    </>
+                  }
+                  value={nBText}
+                  onChange={setNBText}
+                  placeholder={
+                    setting?.n ? `1 to ${shortNumber(setting.n - 1n)}` : 'a whole number'
+                  }
+                  className="min-w-0 flex-1"
+                />
+                <Button
+                  icon="sparkle"
+                  onClick={generateKey}
+                  disabled={!setting || Boolean(setting.problem)}
+                >
+                  Generate
+                </Button>
               </div>
             )}
-          </Card>
-
-          <div className="grid items-start gap-5 xl:grid-cols-2">
-            {/* ---------- Bob's keys ---------- */}
-            <Card as="section" aria-labelledby="keys-heading" className="p-5">
-              <CardHeader
-                id="keys-heading"
-                title={learn ? '2. Bob makes his keys' : '2. Keys'}
-                description="The private key nB stays with Bob; the public key PB = nB·G is given to anyone who wants to write to him."
-              />
-              <div className="mt-4 space-y-4">
-                <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    checked={useOtherKey}
-                    onChange={(event) => setUseOtherKey(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-primary"
-                  />
-                  I only have someone else's public key (encrypt for them; I cannot decrypt)
-                </label>
-                {useOtherKey ? (
-                  <TextArea
-                    id="encrypt-other-key"
-                    label="Their public key PB"
-                    value={otherKeyText}
-                    onChange={setOtherKeyText}
-                    rows={2}
-                    mono
-                    hint="As written on this page: (x,y) on small curves, 02… or 03… on large ones."
-                  />
-                ) : (
-                  <div className="flex flex-wrap items-end gap-2">
-                    <TextField
-                      id="encrypt-nB"
-                      label={
-                        <>
-                          Bob's private key nB
-                          <Badge kind="secret" />
-                        </>
-                      }
-                      value={nBText}
-                      onChange={setNBText}
-                      placeholder={
-                        setting?.n ? `1 to ${shortNumber(setting.n - 1n)}` : 'a whole number'
-                      }
-                      className="min-w-0 flex-1"
-                    />
-                    <Button
-                      icon="sparkle"
-                      onClick={generateKey}
-                      disabled={!setting || Boolean(setting.problem)}
-                    >
-                      Generate
-                    </Button>
-                  </div>
-                )}
-                {keyError && (
-                  <Callout tone="danger" role="alert" data-testid="key-error">
-                    {keyError}
-                  </Callout>
-                )}
-                {keyWarning && (
-                  <Callout tone="warning" data-testid="key-warning">
-                    {keyWarning}
-                  </Callout>
-                )}
-                {PB && setting && (
-                  <div className="space-y-2 rounded-lg bg-sunken p-3">
-                    <p className="text-note text-muted">
-                      Public key PB = nB·G
-                      <Badge kind="public" />
-                    </p>
-                    <p
-                      className="font-mono text-note wrap-anywhere text-ink"
-                      data-testid="encrypt-PB"
-                    >
-                      {pointToText(setting.curve, PB)}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <CopyButton text={pointToText(setting.curve, PB)} label="Copy public key" />
-                      {!useOtherKey && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          icon="download"
-                          onClick={() =>
-                            downloadText(
-                              [
-                                'OnCurve private key: KEEP THIS SECRET. Anyone with it can read messages sent to this key.',
-                                `curve: ${setting.label}`,
-                                `G: ${pointToText(setting.curve, setting.G)}`,
-                                `public key PB: ${pointToText(setting.curve, PB)}`,
-                                `private key nB: ${nBText.trim()}`,
-                                '',
-                              ].join('\n'),
-                              'oncurve-private-key.txt',
-                              'text/plain',
-                            )
-                          }
-                        >
-                          Download private key
-                        </Button>
-                      )}
-                    </div>
-                    {!useOtherKey && (
-                      <p className="text-note text-warning">
-                        The downloaded file holds the private key in plain text. Keep it safe, or do
-                        not download it at all.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </Card>
-
-            {/* ---------- Alice encrypts ---------- */}
-            <Card as="section" aria-labelledby="encrypt-heading" className="p-5">
-              <CardHeader
-                id="encrypt-heading"
-                title={learn ? '3. Alice encrypts a message for Bob' : '3. Encrypt'}
-                description="Each message point gets its own random k."
-              />
-              <form onSubmit={handleEncrypt} noValidate className="mt-4 space-y-4">
-                <ChoiceGroup<MessageKind>
-                  legend="Message"
-                  value={messageKind}
-                  onChange={setMessageKind}
-                  options={[
-                    { id: 'text', label: 'Text' },
-                    { id: 'point', label: 'One point' },
-                  ]}
-                  testId="message-kind"
-                />
-                {messageKind === 'text' ? (
-                  <>
-                    <TextArea
-                      id="encrypt-text"
-                      label="Message"
-                      value={text}
-                      onChange={setText}
-                      rows={4}
-                      maxLength={MAX_MESSAGE_LENGTH}
-                      hint={`${[...text].length} / ${MAX_MESSAGE_LENGTH} characters`}
-                    />
-                    {methods.koblitz && methods.table && (
-                      <ChoiceGroup<'koblitz' | 'table'>
-                        legend="Encoding"
-                        value={activeMethod ?? 'table'}
-                        onChange={setMethod}
-                        options={[
-                          { id: 'table', label: 'Point table' },
-                          { id: 'koblitz', label: 'Koblitz' },
-                        ]}
-                      />
-                    )}
-                    <p className="text-note text-muted" data-testid="encoding-note">
-                      {activeMethod === 'table' && methods.table
-                        ? `Point table: one character per point. This curve can write ${ALPHABET_NAME[methods.table]}.`
-                        : activeMethod === 'koblitz' && methods.koblitz
-                          ? `Koblitz encoding with K = ${methods.koblitz.K}: up to ${methods.koblitz.chunk} bytes of text per point.`
-                          : 'This curve is too small to write text (it needs at least 27 points other than O). Encrypt a single point instead.'}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <ChoiceGroup<PointKind>
-                      legend="The point"
-                      value={pointKind}
-                      onChange={setPointKind}
-                      options={[
-                        { id: 'typed', label: 'Type Pm' },
-                        { id: 'number', label: 'A number m (Koblitz)' },
-                      ]}
-                    />
-                    {pointKind === 'typed' ? (
-                      <div className="grid grid-cols-2 gap-3">
-                        <TextField
-                          id="encrypt-pm-x"
-                          label="x of Pm"
-                          value={pmX}
-                          onChange={setPmX}
-                        />
-                        <TextField
-                          id="encrypt-pm-y"
-                          label="y of Pm"
-                          value={pmY}
-                          onChange={setPmY}
-                        />
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-3">
-                        <TextField id="encrypt-m" label="m" value={mText} onChange={setMText} />
-                        <TextField
-                          id="encrypt-K"
-                          label="K (tries)"
-                          value={kForNumber}
-                          onChange={setKForNumber}
-                          hint="(m + 1)·K must stay below p."
-                        />
-                      </div>
-                    )}
-                  </>
-                )}
-
-                <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    checked={fixedK}
-                    onChange={(event) => setFixedK(event.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-primary"
-                  />
-                  Choose k myself, to reproduce a class example (the same k for every point)
-                </label>
-                {fixedK && (
-                  <>
-                    <TextField id="encrypt-k" label="k" value={kText} onChange={setKText} />
-                    <Callout tone="warning">
-                      Reusing one k is insecure: whoever learns one message point can work out kPB
-                      and read all the others. Leave this off for real use.
-                    </Callout>
-                    {kError && (
-                      <Callout tone="danger" role="alert">
-                        {kError}
-                      </Callout>
-                    )}
-                    {kWarning && (
-                      <Callout tone="warning" data-testid="k-warning">
-                        {kWarning}
-                      </Callout>
-                    )}
-                  </>
-                )}
-
-                <Button type="submit" variant="primary" icon="lock" disabled={busy}>
-                  Encrypt
-                </Button>
-                {busy && job.progress !== null && (
-                  <ProgressBar value={job.progress} label="Encrypting in the background" />
-                )}
-              </form>
-
-              {encryptError && (
-                <Callout tone="danger" role="alert" className="mt-4" data-testid="encrypt-error">
-                  {encryptError}
-                </Callout>
-              )}
-              {encryption && (
-                <div className="mt-5 space-y-3" data-testid="encrypt-result">
-                  {exposed && (
-                    <Callout tone="danger" title="Sent unencrypted" data-testid="exposed-warning">
-                      For at least one point kPB = O, so C2 = Pm: that part of the message is
-                      readable by anyone. This happens only with a k or a key that shares a factor
-                      with n.
-                    </Callout>
-                  )}
-                  <TextArea
-                    id="ciphertext-out"
-                    label={`Ciphertext: ${encryption.encrypted.length} ${encryption.encrypted.length === 1 ? 'pair' : 'pairs'} {C1, C2}`}
-                    value={encryption.block}
-                    readOnly
-                    rows={Math.min(10, 7 + encryption.encrypted.length)}
-                    mono
-                    testId="ciphertext"
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <CopyButton text={encryption.block} label="Copy ciphertext" />
+            {keyError && (
+              <Callout tone="danger" role="alert" data-testid="key-error">
+                {keyError}
+              </Callout>
+            )}
+            {keyWarning && (
+              <Callout tone="warning" data-testid="key-warning">
+                {keyWarning}
+              </Callout>
+            )}
+            {PB && setting && (
+              <div className="space-y-2 rounded-lg bg-sunken p-3">
+                <p className="text-note text-muted">
+                  Public key PB = nB·G
+                  <Badge kind="public" />
+                </p>
+                <p className="font-mono text-note wrap-anywhere text-ink" data-testid="encrypt-PB">
+                  {pointToText(setting.curve, PB)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <CopyButton text={pointToText(setting.curve, PB)} label="Copy public key" />
+                  {!useOtherKey && (
                     <Button
                       size="sm"
                       variant="ghost"
                       icon="download"
                       onClick={() =>
-                        downloadText(encryption.block, 'oncurve-ciphertext.txt', 'text/plain')
+                        downloadText(
+                          [
+                            'OnCurve private key: KEEP THIS SECRET. Anyone with it can read messages sent to this key.',
+                            `curve: ${setting.label}`,
+                            `G: ${pointToText(setting.curve, setting.G)}`,
+                            `public key PB: ${pointToText(setting.curve, PB)}`,
+                            `private key nB: ${nBText.trim()}`,
+                            '',
+                          ].join('\n'),
+                          'oncurve-private-key.txt',
+                          'text/plain',
+                        )
                       }
                     >
-                      Download
+                      Download private key
                     </Button>
-                    <Button size="sm" icon="send" onClick={sendToBob} data-testid="send-to-bob">
-                      Send to Bob
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setManipulate((current) => ({
-                          block: encryption.block,
-                          version: current.version + 1,
-                        }));
-                        jumpTo('manipulate-heading');
-                      }}
-                      data-testid="manipulate-this"
-                    >
-                      Manipulate it
-                    </Button>
-                  </div>
+                  )}
                 </div>
-              )}
-            </Card>
-          </div>
-
-          {learn && encryption && (
-            <Card as="section" aria-labelledby="encrypt-steps-heading" className="p-5">
-              <CardHeader
-                id="encrypt-steps-heading"
-                title="How Alice encrypted it"
-                description="Open any line to see its working, as in the Explorer."
-              />
-              <div className="mt-5">
-                <EncryptionSteps result={encryption} />
-              </div>
-            </Card>
-          )}
-
-          {/* ---------- Anyone changes the ciphertext ---------- */}
-          <Card as="section" aria-labelledby="manipulate-heading" className="p-5">
-            <CardHeader
-              id="manipulate-heading"
-              title={learn ? '4. Eve changes the ciphertext' : '4. Manipulate'}
-              description="Change any ciphertext without the private key, then decrypt both versions to compare."
-            />
-            <div className="mt-4">
-              <ManipulateTool
-                key={manipulate.version}
-                initialBlock={manipulate.block}
-                keyText={useOtherKey ? '' : nBText}
-                onGuidedLab={() => setMode('lab')}
-              />
-            </div>
-          </Card>
-
-          {/* ---------- Bob decrypts ---------- */}
-          <Card as="section" aria-labelledby="decrypt-heading" className="p-5">
-            <CardHeader
-              id="decrypt-heading"
-              title={learn ? '5. Bob decrypts' : '5. Decrypt'}
-              description="Paste a ciphertext and the matching private key."
-            />
-            <form onSubmit={handleDecrypt} noValidate className="mt-4 space-y-4">
-              <TextArea
-                id="ciphertext-in"
-                label="Ciphertext"
-                value={cipherText}
-                onChange={setCipherText}
-                rows={6}
-                mono
-                testId="ciphertext-in"
-              />
-              <TextField
-                id="decrypt-nB"
-                label={
-                  <>
-                    Private key nB
-                    <Badge kind="secret" />
-                  </>
-                }
-                value={decryptKeyText}
-                onChange={setDecryptKeyText}
-              />
-              <Button type="submit" variant="primary" icon="lock" disabled={busy}>
-                Decrypt
-              </Button>
-            </form>
-            {decryptError && (
-              <Callout tone="danger" role="alert" className="mt-4" data-testid="decrypt-error">
-                {decryptError}
-              </Callout>
-            )}
-            {decryption && (
-              <div className="mt-5 space-y-3" data-testid="decrypt-result">
-                {!decryption.keyMatches && (
-                  <Callout
-                    tone="warning"
-                    title="This is not the key the message was encrypted for"
-                    data-testid="wrong-key"
-                  >
-                    nB·G is not the public key PB written in the ciphertext, so the result below is
-                    not the message.
-                  </Callout>
+                {!useOtherKey && (
+                  <p className="text-note text-warning">
+                    The downloaded file holds the private key in plain text. Keep it safe, or do not
+                    download it at all.
+                  </p>
                 )}
-                {decryption.message !== null ? (
-                  <div className="rounded-lg border border-success/30 bg-success-soft p-3">
-                    <p className="text-note text-muted">Decrypted message</p>
-                    <p
-                      className="mt-1 font-mono wrap-anywhere whitespace-pre-wrap text-ink"
-                      data-testid="decrypted-text"
-                    >
-                      {decryption.message}
-                    </p>
+              </div>
+            )}
+          </div>
+        </Card>
+
+        {/* ---------- Alice encrypts ---------- */}
+        <Card as="section" aria-labelledby="encrypt-heading" className="p-5">
+          <CardHeader
+            id="encrypt-heading"
+            title={learn ? '3. Alice encrypts a message for Bob' : '3. Encrypt'}
+            description="Each message point gets its own random k."
+          />
+          <form onSubmit={handleEncrypt} noValidate className="mt-4 space-y-4">
+            <ChoiceGroup<MessageKind>
+              legend="Message"
+              value={messageKind}
+              onChange={setMessageKind}
+              options={[
+                { id: 'text', label: 'Text' },
+                { id: 'point', label: 'One point' },
+              ]}
+              testId="message-kind"
+            />
+            {messageKind === 'text' ? (
+              <>
+                <TextArea
+                  id="encrypt-text"
+                  label="Message"
+                  value={text}
+                  onChange={setText}
+                  rows={4}
+                  maxLength={MAX_MESSAGE_LENGTH}
+                  hint={`${[...text].length} / ${MAX_MESSAGE_LENGTH} characters`}
+                />
+                {methods.koblitz && methods.table && (
+                  <ChoiceGroup<'koblitz' | 'table'>
+                    legend="Encoding"
+                    value={activeMethod ?? 'table'}
+                    onChange={setMethod}
+                    options={[
+                      { id: 'table', label: 'Point table' },
+                      { id: 'koblitz', label: 'Koblitz' },
+                    ]}
+                  />
+                )}
+                <p className="text-note text-muted" data-testid="encoding-note">
+                  {activeMethod === 'table' && methods.table
+                    ? `Point table: one character per point. This curve can write ${ALPHABET_NAME[methods.table]}.`
+                    : activeMethod === 'koblitz' && methods.koblitz
+                      ? `Koblitz encoding with K = ${methods.koblitz.K}: up to ${methods.koblitz.chunk} bytes of text per point.`
+                      : 'This curve is too small to write text (it needs at least 27 points other than O). Encrypt a single point instead.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <ChoiceGroup<PointKind>
+                  legend="The point"
+                  value={pointKind}
+                  onChange={setPointKind}
+                  options={[
+                    { id: 'typed', label: 'Type Pm' },
+                    { id: 'number', label: 'A number m (Koblitz)' },
+                  ]}
+                />
+                {pointKind === 'typed' ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <TextField id="encrypt-pm-x" label="x of Pm" value={pmX} onChange={setPmX} />
+                    <TextField id="encrypt-pm-y" label="y of Pm" value={pmY} onChange={setPmY} />
                   </div>
                 ) : (
-                  <Callout tone="danger" title="Not readable" data-testid="decode-problem">
-                    {decryption.problem}
+                  <div className="grid grid-cols-2 gap-3">
+                    <TextField id="encrypt-m" label="m" value={mText} onChange={setMText} />
+                    <TextField
+                      id="encrypt-K"
+                      label="K (tries)"
+                      value={kForNumber}
+                      onChange={setKForNumber}
+                      hint="(m + 1)·K must stay below p."
+                    />
+                  </div>
+                )}
+              </>
+            )}
+
+            <label className="flex cursor-pointer items-start gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={fixedK}
+                onChange={(event) => setFixedK(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-primary"
+              />
+              Choose k myself, to reproduce a class example (the same k for every point)
+            </label>
+            {fixedK && (
+              <>
+                <TextField id="encrypt-k" label="k" value={kText} onChange={setKText} />
+                <Callout tone="warning">
+                  Reusing one k is insecure: whoever learns one message point can work out kPB and
+                  read all the others. Leave this off for real use.
+                </Callout>
+                {kError && (
+                  <Callout tone="danger" role="alert">
+                    {kError}
                   </Callout>
                 )}
-              </div>
+                {kWarning && (
+                  <Callout tone="warning" data-testid="k-warning">
+                    {kWarning}
+                  </Callout>
+                )}
+              </>
             )}
-          </Card>
 
-          {learn && decryption && (
-            <Card as="section" aria-labelledby="decrypt-steps-heading" className="p-5">
-              <CardHeader id="decrypt-steps-heading" title="How Bob decrypted it" />
-              <div className="mt-5">
-                <DecryptionSteps result={decryption} />
-              </div>
-            </Card>
+            <Button type="submit" variant="primary" icon="lock" disabled={busy}>
+              Encrypt
+            </Button>
+            {busy && job.progress !== null && (
+              <ProgressBar value={job.progress} label="Encrypting in the background" />
+            )}
+          </form>
+
+          {encryptError && (
+            <Callout tone="danger" role="alert" className="mt-4" data-testid="encrypt-error">
+              {encryptError}
+            </Callout>
           )}
-
-          {/* ---------- Key exchange ---------- */}
-          <Card as="section" aria-labelledby="ecdh-heading" className="p-5">
-            <CardHeader
-              id="ecdh-heading"
-              title="6. Key exchange (ECDH)"
-              description="Agree on a shared secret point over an open channel, on the same curve and base point."
-            />
-            <div className="mt-4">
-              {setting && !setting.problem ? (
-                <KeyExchangeCard key={setting.id} setting={setting} />
-              ) : (
-                <p className="text-sm text-ink-soft">Choose a valid curve in card 1 first.</p>
+          {encryption && (
+            <div className="mt-5 space-y-3" data-testid="encrypt-result">
+              {exposed && (
+                <Callout tone="danger" title="Sent unencrypted" data-testid="exposed-warning">
+                  For at least one point kPB = O, so C2 = Pm: that part of the message is readable
+                  by anyone. This happens only with a k or a key that shares a factor with n.
+                </Callout>
               )}
+              <TextArea
+                id="ciphertext-out"
+                label={`Ciphertext: ${encryption.encrypted.length} ${encryption.encrypted.length === 1 ? 'pair' : 'pairs'} {C1, C2}`}
+                value={encryption.block}
+                readOnly
+                rows={Math.min(10, 7 + encryption.encrypted.length)}
+                mono
+                testId="ciphertext"
+              />
+              <div className="flex flex-wrap gap-2">
+                <CopyButton text={encryption.block} label="Copy ciphertext" />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="download"
+                  onClick={() =>
+                    downloadText(encryption.block, 'oncurve-ciphertext.txt', 'text/plain')
+                  }
+                >
+                  Download
+                </Button>
+                <Button size="sm" icon="send" onClick={sendToBob} data-testid="send-to-bob">
+                  Send to Bob
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setManipulate((current) => ({
+                      block: encryption.block,
+                      version: current.version + 1,
+                    }));
+                    jumpTo('manipulate-heading');
+                  }}
+                  data-testid="manipulate-this"
+                >
+                  Manipulate it
+                </Button>
+              </div>
             </div>
-          </Card>
-        </>
+          )}
+        </Card>
+      </div>
+
+      {learn && encryption && (
+        <Card as="section" aria-labelledby="encrypt-steps-heading" className="p-5">
+          <CardHeader
+            id="encrypt-steps-heading"
+            title="How Alice encrypted it"
+            description="Open any line to see its working, as in the Explorer."
+          />
+          <div className="mt-5">
+            <EncryptionSteps result={encryption} />
+          </div>
+        </Card>
       )}
+
+      {/* ---------- Anyone changes the ciphertext ---------- */}
+      <Card as="section" aria-labelledby="manipulate-heading" className="p-5">
+        <CardHeader
+          id="manipulate-heading"
+          title={learn ? '4. Eve changes the ciphertext' : '4. Manipulate'}
+          description="Change any ciphertext without the private key, then decrypt both versions to compare."
+        />
+        <div className="mt-4">
+          <ManipulateTool
+            key={manipulate.version}
+            initialBlock={manipulate.block}
+            keyText={useOtherKey ? '' : nBText}
+            onGuidedLab={() => navigate('/learn/tampering-lab')}
+          />
+        </div>
+      </Card>
+
+      {/* ---------- Bob decrypts ---------- */}
+      <Card as="section" aria-labelledby="decrypt-heading" className="p-5">
+        <CardHeader
+          id="decrypt-heading"
+          title={learn ? '5. Bob decrypts' : '5. Decrypt'}
+          description="Paste a ciphertext and the matching private key."
+        />
+        <form onSubmit={handleDecrypt} noValidate className="mt-4 space-y-4">
+          <TextArea
+            id="ciphertext-in"
+            label="Ciphertext"
+            value={cipherText}
+            onChange={setCipherText}
+            rows={6}
+            mono
+            testId="ciphertext-in"
+          />
+          <TextField
+            id="decrypt-nB"
+            label={
+              <>
+                Private key nB
+                <Badge kind="secret" />
+              </>
+            }
+            value={decryptKeyText}
+            onChange={setDecryptKeyText}
+          />
+          <Button type="submit" variant="primary" icon="lock" disabled={busy}>
+            Decrypt
+          </Button>
+        </form>
+        {decryptError && (
+          <Callout tone="danger" role="alert" className="mt-4" data-testid="decrypt-error">
+            {decryptError}
+          </Callout>
+        )}
+        {decryption && (
+          <div className="mt-5 space-y-3" data-testid="decrypt-result">
+            {!decryption.keyMatches && (
+              <Callout
+                tone="warning"
+                title="This is not the key the message was encrypted for"
+                data-testid="wrong-key"
+              >
+                nB·G is not the public key PB written in the ciphertext, so the result below is not
+                the message.
+              </Callout>
+            )}
+            {decryption.message !== null ? (
+              <div className="rounded-lg border border-success/30 bg-success-soft p-3">
+                <p className="text-note text-muted">Decrypted message</p>
+                <p
+                  className="mt-1 font-mono wrap-anywhere whitespace-pre-wrap text-ink"
+                  data-testid="decrypted-text"
+                >
+                  {decryption.message}
+                </p>
+              </div>
+            ) : (
+              <Callout tone="danger" title="Not readable" data-testid="decode-problem">
+                {decryption.problem}
+              </Callout>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {learn && decryption && (
+        <Card as="section" aria-labelledby="decrypt-steps-heading" className="p-5">
+          <CardHeader id="decrypt-steps-heading" title="How Bob decrypted it" />
+          <div className="mt-5">
+            <DecryptionSteps result={decryption} />
+          </div>
+        </Card>
+      )}
+
+      {/* ---------- Key exchange ---------- */}
+      <Card as="section" aria-labelledby="ecdh-heading" className="p-5">
+        <CardHeader
+          id="ecdh-heading"
+          title="6. Key exchange (ECDH)"
+          description="Agree on a shared secret point over an open channel, on the same curve and base point."
+        />
+        <div className="mt-4">
+          {setting && !setting.problem ? (
+            <KeyExchangeCard key={setting.id} setting={setting} />
+          ) : (
+            <p className="text-sm text-ink-soft">Choose a valid curve in card 1 first.</p>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

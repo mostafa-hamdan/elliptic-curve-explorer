@@ -26,13 +26,12 @@ import { SignInPage } from './pages/auth/SignInPage.tsx';
 import { SignUpPage } from './pages/auth/SignUpPage.tsx';
 import { EncryptPage } from './pages/EncryptPage.tsx';
 import { ExplorerPage } from './pages/ExplorerPage.tsx';
+import { FIRST_TOPIC_PATH } from './features/learn/topics.tsx';
 import { HelpPage } from './pages/HelpPage.tsx';
 import { LandingPage } from './pages/LandingPage.tsx';
-import { LearnPage } from './pages/LearnPage.tsx';
 import { LearnTopicPage } from './pages/LearnTopicPage.tsx';
 import { LimitationsPage } from './pages/LimitationsPage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
-import { PracticePage } from './pages/PracticePage.tsx';
 import { ReportPage } from './pages/ReportPage.tsx';
 import { SecurityPage } from './pages/SecurityPage.tsx';
 
@@ -49,10 +48,10 @@ export function App() {
                   <Route element={<AppShell />}>
                     <Route index element={<LandingPage />} />
                     <Route path="explorer" element={<ExplorerPage />} />
-                    <Route path="encrypt" element={<EncryptPage />} />
-                    <Route path="learn" element={<LearnPage />} />
+                    {/* One route for every Encrypt part, so its work survives moving between them. */}
+                    <Route path="encrypt/:tab?" element={<EncryptPage />} />
+                    <Route path="learn" element={<Navigate to={FIRST_TOPIC_PATH} replace />} />
                     <Route path="learn/:topic" element={<LearnTopicPage />} />
-                    <Route path="practice" element={<PracticePage />} />
                     <Route path="help" element={<HelpPage />}>
                       <Route index element={<GettingStarted />} />
                       <Route path="faq" element={<FaqSection />} />
@@ -69,6 +68,10 @@ export function App() {
                       element={<Navigate to="/help/limitations" replace />}
                     />
                     <Route path="security" element={<Navigate to="/help/security" replace />} />
+                    <Route
+                      path="practice"
+                      element={<Navigate to="/learn/test-yourself" replace />}
+                    />
                     <Route path="report" element={<ReportPage />} />
                     <Route path="signin" element={<SignInPage />} />
                     <Route path="signup" element={<SignUpPage />} />

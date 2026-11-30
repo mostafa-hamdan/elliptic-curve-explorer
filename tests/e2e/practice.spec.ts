@@ -19,10 +19,10 @@ async function readAddExercise(page: Page) {
   return addWithSteps(curve, { x: x1!, y: y1! }, { x: x2!, y: y2! });
 }
 
-test.describe('practice mode', () => {
+test.describe('Test yourself (practice)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/practice');
-    await expect(page).toHaveTitle('Practice · OnCurve');
+    await page.goto('/learn/test-yourself');
+    await expect(page).toHaveTitle('Test yourself · OnCurve');
   });
 
   test('points to the first wrong step, then accepts the fixed answers', async ({ page }) => {

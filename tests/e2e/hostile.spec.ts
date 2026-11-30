@@ -122,7 +122,7 @@ test.describe('hostile input', () => {
   });
 
   test('the real-number picture at singular and extreme coefficients', async ({ page }) => {
-    await page.goto('/learn');
+    await page.goto('/learn/point-addition');
     const real = page.getByTestId('real-curve');
     // a = −3, b = 2 is singular (4a³ + 27b² = 0).
     await real.getByLabel('a', { exact: true }).fill('-3');
@@ -137,7 +137,7 @@ test.describe('hostile input', () => {
   });
 
   test('practice answers with spaces, hexadecimal and a minus sign', async ({ page }) => {
-    await page.goto('/practice');
+    await page.goto('/learn/test-yourself');
     await page.getByLabel('Exercise').selectOption('inverse');
     const prompt = (await page.getByTestId('practice-prompt').textContent()) ?? '';
     const [, value, modulus] = prompt.match(/inverse of (\d+) modulo (\d+)/)!;
@@ -174,16 +174,17 @@ test.describe('hostile input', () => {
       .getByRole('navigation', { name: 'Main' })
       .getByRole('link', { name: 'Learn' })
       .click();
+    await expect(page).toHaveURL(/\/learn\/elliptic-curves$/);
     await page
       .getByRole('navigation', { name: 'Main' })
-      .getByRole('link', { name: 'Practice' })
+      .getByRole('link', { name: 'Help' })
       .click();
     await page.goBack();
-    await expect(page).toHaveURL(/\/learn$/);
+    await expect(page).toHaveURL(/\/learn\/elliptic-curves$/);
     await page.goForward();
-    await expect(page).toHaveURL(/\/practice$/);
+    await expect(page).toHaveURL(/\/help$/);
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Practice' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible();
     await page.goto('/account');
     await expect(page).toHaveURL(/\/signin$/);
   });

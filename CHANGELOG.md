@@ -6,6 +6,16 @@ All changes a user can see are listed here, newest first.
 
 ### Changed
 
+- Learn has one topic per page, ten in all, with a numbered list at the side (a drop-down
+  on phones) and Previous and Next: elliptic curves, adding points, the point at infinity
+  and inverses, scalar multiplication, why it is hard to reverse, key exchange (ECDH),
+  encryption, the tampering lab, ECC in real life, and Test yourself. Each topic's "Try it
+  yourself" opens the same example in the Explorer or on the Encrypt page.
+- Practice is now Test yourself, the last Learn topic; /practice leads there. The tampering
+  lab moved from the Encrypt page to its own Learn topic, whose "Try it in the tool" opens
+  Manipulate with "PAY 10" ready to change. The top menu is Explorer, Encrypt, Learn, Help.
+- Encrypt parts have their own addresses: /encrypt/manipulate, /encrypt/decrypt and
+  /encrypt/key-exchange open the page at that part.
 - The home page is now a short introduction, three large cards leading to the Explorer,
   Encrypt and Learn, and the team. Its former sections (features, how it works, security,
   questions, about) live in Help.
@@ -18,6 +28,7 @@ All changes a user can see are listed here, newest first.
 
 ### Fixed
 
+- A new page now opens at the top, instead of at the scroll position of the page before.
 - Dragging P or Q in the real-number view follows the curve smoothly: the point is the one
   nearest to the cursor on screen, so it goes around the vertical turn, between the two
   halves, and onto the closed loop when the curve has two parts.

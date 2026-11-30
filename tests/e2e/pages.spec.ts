@@ -30,7 +30,11 @@ const THEMES = ['light', 'dark'] as const;
 const LEARN_TOPIC_SLUGS = [
   'elliptic-curves',
   'point-addition',
+  'infinity-and-inverses',
   'scalar-multiplication',
+  'hard-to-reverse',
+  'key-exchange',
+  'encryption-with-ecc',
   'ecc-in-real-life',
 ] as const;
 
@@ -89,10 +93,9 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     },
   },
   {
-    name: 'encrypt-lab',
+    name: 'topic-tampering-lab',
     open: async (page) => {
-      await page.goto('/encrypt');
-      await page.getByText('Guided lab', { exact: true }).click();
+      await page.goto('/learn/tampering-lab');
       await page.getByTestId('lab-send-one-k').click();
       await page.getByTestId('lab-recover').click();
       await expect(page.getByTestId('lab-recovered')).toBeVisible();
@@ -171,13 +174,6 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     },
   },
   {
-    name: 'learn',
-    open: async (page) => {
-      await page.goto('/learn');
-      await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
-    },
-  },
-  {
     name: 'animation',
     open: async (page) => {
       await openExplorer(page);
@@ -194,9 +190,9 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     },
   },
   {
-    name: 'practice',
+    name: 'topic-test-yourself',
     open: async (page) => {
-      await page.goto('/practice');
+      await page.goto('/learn/test-yourself');
       await page.getByTestId('step-numerator').getByRole('textbox').fill('0');
       await page.getByRole('button', { name: 'Check my answers' }).click();
       await expect(page.getByTestId('practice-summary')).toBeVisible();

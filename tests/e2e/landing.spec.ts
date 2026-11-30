@@ -82,29 +82,92 @@ test.describe('landing page', () => {
   }
 });
 
-test.describe('Learn ECC topics', () => {
-  test('the topics are linked from the Learn page and from each other', async ({ page }) => {
-    await page.goto('/learn');
-    await page
-      .getByRole('navigation', { name: 'Short reads' })
-      .getByRole('link', { name: /What is an elliptic curve\?/ })
-      .click();
-    await expect(page).toHaveURL(/\/learn\/elliptic-curves$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is an elliptic curve?');
-    await expect(page.getByTestId('learn-topic')).toContainText('E23(1, 1) has 28 points');
+/** The Learn topics in reading order: address and title. */
+const TOPICS: ReadonlyArray<[string, string]> = [
+  ['elliptic-curves', 'What is an elliptic curve?'],
+  ['point-addition', 'Adding points'],
+  ['infinity-and-inverses', 'The point at infinity and inverses'],
+  ['scalar-multiplication', 'Scalar multiplication'],
+  ['hard-to-reverse', 'Why it is hard to reverse'],
+  ['key-exchange', 'Key exchange (ECDH)'],
+  ['encryption-with-ecc', 'Encryption with ECC'],
+  ['tampering-lab', 'The tampering lab'],
+  ['ecc-in-real-life', 'ECC in real life'],
+  ['test-yourself', 'Test yourself'],
+];
 
-    const pager = page.getByTestId('topic-pager');
-    for (const title of [
-      'Point addition',
-      'Scalar multiplication',
-      'ECC in real life',
-      'Encryption with ECC',
-    ]) {
-      await pager.getByRole('link', { name: new RegExp(title) }).click();
+test.describe('Learn ECC topics', () => {
+  test('Learn opens the first topic, and Next walks through all ten in order', async ({ page }) => {
+    await page.goto('/learn');
+    await expect(page).toHaveURL(/\/learn\/elliptic-curves$/);
+    await expect(page.getByTestId('learn-topic')).toContainText('E23(1, 1) has 28 points');
+    const side = page.getByRole('navigation', { name: 'Learn' });
+    await expect(side.getByRole('link')).toHaveCount(TOPICS.length);
+
+    for (const [index, [slug, title]] of TOPICS.entries()) {
+      await expect(page).toHaveURL(new RegExp(`/learn/${slug}$`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+      await expect(page.getByText(`Topic ${index + 1} of ${TOPICS.length}`)).toBeVisible();
+      // The side list marks where you are.
+      await expect(
+        side.getByRole('link', { name: new RegExp(`^${index + 1}\\. `) }),
+      ).toHaveAttribute('aria-current', 'page');
+      // Each new topic starts at the top of the page.
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const next = page.getByTestId('topic-pager').getByRole('link', { name: /Next/ });
+      if (index < TOPICS.length - 1) await next.click();
+      else await expect(next).toHaveCount(0);
     }
-    await page.getByRole('link', { name: 'Learn ECC' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
+    await page
+      .getByTestId('topic-pager')
+      .getByRole('link', { name: /Previous/ })
+      .click();
+    await expect(page).toHaveURL(/\/learn\/ecc-in-real-life$/);
+  });
+
+  test('on a phone the topics are in a drop-down', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/learn/elliptic-curves');
+    await expect(page.getByRole('navigation', { name: 'Learn' })).toBeHidden();
+    await page
+      .getByLabel('Learn: choose a section')
+      .selectOption({ label: '6. Key exchange (ECDH)' });
+    await expect(page).toHaveURL(/\/learn\/key-exchange$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Key exchange (ECDH)');
+  });
+
+  test('the old Practice address opens Test yourself', async ({ page }) => {
+    await page.goto('/practice');
+    await expect(page).toHaveURL(/\/learn\/test-yourself$/);
+    await expect(page.getByTestId('practice-prompt')).toBeVisible();
+  });
+
+  test('the inverse topic opens P + (−P) in the Explorer, which gives O', async ({ page }) => {
+    await page.goto('/learn/infinity-and-inverses');
+    await expect(page.getByTestId('learn-topic')).toContainText('2 · (4, 0) = O');
+    await page.getByRole('button', { name: 'Open in the Explorer' }).click();
+    await expect(page).toHaveURL(/\/explorer$/);
+    await expect(page.getByLabel('y of Q')).toHaveValue('13');
+    await page.getByRole('button', { name: 'Calculate P + Q' }).click();
+    await expect(page.getByTestId('add-result')).toHaveText('O');
+  });
+
+  test('the discrete logarithm topic opens Find k in the Explorer', async ({ page }) => {
+    await page.goto('/learn/hard-to-reverse');
+    await expect(page.getByTestId('dlog-table').locator('tbody tr')).toHaveCount(9);
+    await page.getByRole('button', { name: 'Open Find k' }).click();
+    await expect(page).toHaveURL(/\/explorer#backwards$/);
+    await expect(page.getByTestId('backwards')).toBeInViewport();
+    await expect(page.getByTestId('dlog-q')).toHaveValue('(4, 5)');
+    await page.getByTestId('dlog-find').click();
+    await expect(page.getByTestId('dlog-result')).toContainText('k = 9');
+  });
+
+  test('the key exchange topic opens the key exchange on the Encrypt page', async ({ page }) => {
+    await page.goto('/learn/key-exchange');
+    await page.getByRole('button', { name: 'Open Key exchange' }).click();
+    await expect(page).toHaveURL(/\/encrypt\/key-exchange$/);
+    await expect(page.getByRole('heading', { name: /Key exchange \(ECDH\)/ })).toBeInViewport();
   });
 
   test('the worked examples match the engine and open in the Explorer', async ({ page }) => {

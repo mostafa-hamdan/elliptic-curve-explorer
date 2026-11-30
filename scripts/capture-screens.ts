@@ -171,12 +171,12 @@ async function captureTheme(browser: Browser, theme: 'light' | 'dark'): Promise<
   // The same picture on the home page, as the Encrypt card.
   await shoot(page, 'encrypt', theme);
 
-  // Practice and Learn.
-  await page.goto(`${BASE}/practice`);
-  await page.getByRole('heading', { level: 1, name: 'Practice' }).waitFor();
+  // Learn: Test yourself, and the live pictures of "Adding points".
+  await page.goto(`${BASE}/learn/test-yourself`);
+  await page.getByRole('heading', { level: 1, name: 'Test yourself' }).waitFor();
   await shoot(page, 'practice', theme);
-  await page.goto(`${BASE}/learn`);
-  await scrollToTop(page, '#learn-add');
+  await page.goto(`${BASE}/learn/point-addition`);
+  await scrollToTop(page, '[data-testid="learn-pictures"]');
   await shoot(page, 'learn', theme);
 
   // An account with a saved curve and some history.

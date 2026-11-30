@@ -173,10 +173,9 @@ test.describe('the Encrypt page', () => {
   });
 });
 
-test.describe('the tampering lab (E)', () => {
+test.describe('the tampering lab (E), a Learn topic', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/encrypt');
-    await page.getByText('Guided lab', { exact: true }).click();
+    await page.goto('/learn/tampering-lab');
     await expect(page.getByTestId('tamper-lesson')).toContainText('ECDSA');
     await page.getByTestId('lab-send').click();
     await expect(page.getByTestId('lab-bob-reads')).toHaveText('PAY 10');
@@ -310,7 +309,7 @@ test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode
     await expect(page.getByTestId('encryption-steps')).toHaveCount(0);
   });
 
-  test('the mode buttons stay on one line, and the guided lab is one click away', async ({
+  test('the mode buttons stay on one line, and the guided example is one click away', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -325,7 +324,21 @@ test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode
       expect((await label.boundingBox())!.height).toBeLessThanOrEqual(36);
     }
     await page.getByTestId('manipulate-guided').click();
+    await expect(page).toHaveURL(/\/learn\/tampering-lab$/);
     await expect(page.getByTestId('tamper-lab')).toBeVisible();
+  });
+
+  test('each part has its own address', async ({ page }) => {
+    for (const [part, heading] of [
+      ['manipulate', /Manipulate/],
+      ['decrypt', /Decrypt/],
+      ['key-exchange', /Key exchange \(ECDH\)/],
+    ] as const) {
+      await page.goto(`/encrypt/${part}`);
+      await expect(page.getByRole('heading', { name: heading })).toBeInViewport();
+    }
+    await page.goto('/encrypt/no-such-part');
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
   });
 });
 
@@ -341,5 +354,25 @@ test('the Learn topic "Encryption with ECC" shows the lecture example and opens 
   await expect(topic).toContainText('(51, 11)');
   await page.getByRole('button', { name: 'Open the Encrypt page' }).click();
   await expect(page).toHaveURL(/\/encrypt$/);
+  // The same example is worked out there, every step shown.
+  await expect(page.getByTestId('encrypt-mode').getByLabel('Learn', { exact: true })).toBeChecked();
+  await expect(page.getByTestId('decryption-steps')).toBeVisible();
+  // Reloading does not load the example again: the page opens as the plain tool.
+  await page.reload();
   await expect(page.getByTestId('encrypt-mode').getByLabel('Tool', { exact: true })).toBeChecked();
+});
+
+test('the tampering topic opens the full tool with "PAY 10" ready to change', async ({ page }) => {
+  await page.goto('/learn/tampering-lab');
+  await page.getByRole('button', { name: 'Try it in the tool' }).click();
+  await expect(page).toHaveURL(/\/encrypt\/manipulate$/);
+  const tool = page.getByTestId('manipulate');
+  await expect(tool.getByTestId('manipulate-pairs').locator('tbody tr')).toHaveCount(6);
+  await tool.getByTestId('manipulate-known').fill('1');
+  await tool.getByTestId('manipulate-chosen').fill('9');
+  await tool.getByLabel('Pair', { exact: true }).first().selectOption('4');
+  await tool.getByTestId('manipulate-replace').click();
+  await tool.getByTestId('manipulate-decrypt').click();
+  await expect(tool.getByTestId('manipulate-before')).toHaveText('PAY 10');
+  await expect(tool.getByTestId('manipulate-after')).toHaveText('PAY 90');
 });

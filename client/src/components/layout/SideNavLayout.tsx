@@ -26,6 +26,25 @@ interface SideNavLayoutProps {
   testId?: string;
 }
 
+/**
+ * Split the entries into runs for the drop-down: entries before the first group heading
+ * stand alone, and each heading starts a run that lasts until the next one.
+ *
+ * @param items - the menu entries, in order.
+ * @returns the runs, each with its group name (or none) and its entries.
+ */
+function dropDownGroups(
+  items: readonly SideNavItem[],
+): Array<{ group: string | null; items: SideNavItem[] }> {
+  const parts: Array<{ group: string | null; items: SideNavItem[] }> = [];
+  for (const item of items) {
+    const last = parts[parts.length - 1];
+    if (item.group || !last) parts.push({ group: item.group ?? null, items: [item] });
+    else last.items.push(item);
+  }
+  return parts;
+}
+
 /** The layout: side menu (or drop-down) and the section itself. */
 export function SideNavLayout({ title, items, children, testId }: SideNavLayoutProps) {
   const location = useLocation();
@@ -45,11 +64,23 @@ export function SideNavLayout({ title, items, children, testId }: SideNavLayoutP
             value={current?.to ?? ''}
             onChange={(to) => navigate(to)}
           >
-            {items.map((item) => (
-              <option key={item.to} value={item.to}>
-                {item.group ? `${item.group}: ${item.label}` : item.label}
-              </option>
-            ))}
+            {dropDownGroups(items).map((part) =>
+              part.group ? (
+                <optgroup key={part.group} label={part.group}>
+                  {part.items.map((item) => (
+                    <option key={item.to} value={item.to}>
+                      {item.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                part.items.map((item) => (
+                  <option key={item.to} value={item.to}>
+                    {item.label}
+                  </option>
+                ))
+              ),
+            )}
           </SelectField>
         </div>
         <nav aria-label={title} className="sticky top-20 hidden lg:block">

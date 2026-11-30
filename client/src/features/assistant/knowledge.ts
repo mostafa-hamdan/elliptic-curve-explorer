@@ -211,13 +211,13 @@ export const TOPICS: ReadonlyArray<Topic> = [
     id: 'limits',
     keywords: ['limit', 'too large', 'cannot list', 'maximum', 'slow', 'why can i not'],
     answer:
-      'Listing every point works up to p = 200,000 (about a second). Adding and multiplying work for any prime up to 1024 bits. The full list is on the **Limitations** page.',
+      'Listing every point works up to p = 200,000 (about a second). Adding and multiplying work for any prime up to 1024 bits. The full list is under **Help → Limitations**.',
   },
   {
     id: 'practice',
     keywords: ['practice', 'exercise', 'exam', 'train', 'quiz', 'test myself'],
     answer:
-      'Open **Practice** in the top bar. It sets a small problem (add, double, inverse, on-curve check or kP), you type each step, and **Check my answers** marks every step and points to the first wrong one with a hint. **Show how** reveals the working for that step only.',
+      'Open **Learn** in the top bar and choose **Test yourself**, the last topic. It sets a small problem (add, double, inverse, on-curve check or kP), you type each step, and **Check my answers** marks every step and points to the first wrong one with a hint. **Show how** reveals the working for that step only.',
   },
   {
     id: 'export',
@@ -321,7 +321,7 @@ export const TOPICS: ReadonlyArray<Topic> = [
       'signature',
     ],
     answer:
-      'The **tampering lab** (Encrypt page) shows that EC ElGamal hides a message but does not protect it from changes. Without the key, Eve can:\n- add a point D to C2 (Bob decrypts Pm + D),\n- turn a known "1" into "9" with C2 − M("1") + M("9"),\n- drop, repeat or reorder pairs, or encrypt a new message with the public key.\nBob gets no warning. Real systems add integrity: a signature such as **ECDSA**, or authenticated encryption as in **ECIES** (ECDH key + AES-GCM).',
+      'The **tampering lab** (a Learn topic) shows that EC ElGamal hides a message but does not protect it from changes. Without the key, Eve can:\n- add a point D to C2 (Bob decrypts Pm + D),\n- turn a known "1" into "9" with C2 − M("1") + M("9"),\n- drop, repeat or reorder pairs, or encrypt a new message with the public key.\nBob gets no warning. Real systems add integrity: a signature such as **ECDSA**, or authenticated encryption as in **ECIES** (ECDH key + AES-GCM).',
   },
   {
     id: 'reused-k',

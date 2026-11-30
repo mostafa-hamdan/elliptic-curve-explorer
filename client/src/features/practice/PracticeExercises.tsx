@@ -1,21 +1,21 @@
 /**
- * Practice mode: the app sets a small problem, the user works out each step by hand and
- * types the answers, and the app checks them and points to the first step that is wrong,
- * with a hint. Progress is kept in this browser.
+ * Test yourself, the last Learn topic: the app sets a small problem, the user works out
+ * each step by hand and types the answers, and the app checks them and points to the first
+ * step that is wrong, with a hint. Progress is kept in this browser (and in the account
+ * when signed in).
  */
 import { useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { Button } from '../components/ui/Button.tsx';
-import { Callout } from '../components/ui/Callout.tsx';
-import { Card } from '../components/ui/Card.tsx';
-import { ChoiceGroup } from '../components/ui/ChoiceGroup.tsx';
-import { Icon } from '../components/ui/Icon.tsx';
-import { SelectField } from '../components/ui/SelectField.tsx';
-import { cx } from '../lib/cx.ts';
-import { EXPLORER_PATH } from '../lib/paths.ts';
-import { count, equationText } from '../lib/format.ts';
-import { usePageTitle } from '../lib/usePageTitle.ts';
-import { useExplorer } from '../features/explorer/ExplorerContext.tsx';
+import { Button } from '../../components/ui/Button.tsx';
+import { Callout } from '../../components/ui/Callout.tsx';
+import { Card } from '../../components/ui/Card.tsx';
+import { ChoiceGroup } from '../../components/ui/ChoiceGroup.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
+import { SelectField } from '../../components/ui/SelectField.tsx';
+import { cx } from '../../lib/cx.ts';
+import { EXPLORER_PATH } from '../../lib/paths.ts';
+import { count, equationText } from '../../lib/format.ts';
+import { useExplorer } from '../explorer/ExplorerContext.tsx';
 import {
   checkAnswers,
   createExercise,
@@ -25,12 +25,8 @@ import {
   type Exercise,
   type ExerciseKind,
   type PracticeStep,
-} from '../features/practice/exercises.ts';
-import {
-  readPracticeRecord,
-  savePracticeRecord,
-  type PracticeRecord,
-} from '../features/practice/practiceRecord.ts';
+} from './exercises.ts';
+import { readPracticeRecord, savePracticeRecord, type PracticeRecord } from './practiceRecord.ts';
 
 interface StepRowProps {
   step: PracticeStep;
@@ -155,9 +151,8 @@ function StepRow({
   );
 }
 
-/** The Practice page. */
-export function PracticePage() {
-  usePageTitle('Practice');
+/** The exercises, with the record of how many were solved. */
+export function PracticeExercises() {
   const navigate = useNavigate();
   const explorer = useExplorer();
   const [kind, setKind] = useState<ExerciseKind>('add');
@@ -221,15 +216,12 @@ export function PracticePage() {
   const checkedOnce = result !== null;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Practice</h1>
-          <p className="mt-1 max-w-3xl text-muted">
-            Solve a small problem by hand, step by step. Type each answer, press Check, and the app
-            tells you which step to look at first.
-          </p>
-        </div>
+    <div className="max-w-3xl space-y-5" data-testid="practice">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-prose text-ink-soft">
+          Pick a kind of exercise, work it out on paper, and type each step. Answers may be negative
+          or unreduced: −3 counts for 20 mod 23.
+        </p>
         <p
           className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-soft"
           data-testid="practice-record"

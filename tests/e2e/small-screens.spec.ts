@@ -66,17 +66,26 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     },
   },
   {
-    name: 'encrypt-lab',
+    name: 'topic-tampering-lab',
     open: async (page) => {
-      await page.goto('/encrypt');
-      await page.getByText('Guided lab', { exact: true }).click();
+      await page.goto('/learn/tampering-lab');
       await page.getByTestId('lab-send-one-k').click();
       await page.getByTestId('lab-recover').click();
       await expect(page.getByTestId('lab-recovered')).toBeVisible();
     },
   },
-  { name: 'learn', open: async (page) => void (await page.goto('/learn')) },
-  { name: 'practice', open: async (page) => void (await page.goto('/practice')) },
+  {
+    name: 'topic-hard-to-reverse',
+    open: async (page) => void (await page.goto('/learn/hard-to-reverse')),
+  },
+  {
+    name: 'topic-key-exchange',
+    open: async (page) => void (await page.goto('/learn/key-exchange')),
+  },
+  {
+    name: 'topic-test-yourself',
+    open: async (page) => void (await page.goto('/learn/test-yourself')),
+  },
   { name: 'help', open: async (page) => void (await page.goto('/help')) },
   { name: 'help-faq', open: async (page) => void (await page.goto('/help/faq')) },
   { name: 'limitations', open: async (page) => void (await page.goto('/help/limitations')) },

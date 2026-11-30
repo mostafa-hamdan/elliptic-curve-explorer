@@ -179,12 +179,12 @@ test.describe('multiples animation', () => {
   });
 });
 
-test.describe('Learn page', () => {
+test.describe('Learn pictures', () => {
   test('shows the real-number picture and the mod p picture with engine numbers', async ({
     page,
   }) => {
-    await page.goto('/learn');
-    await expect(page).toHaveTitle('Learn · OnCurve');
+    await page.goto('/learn/point-addition');
+    await expect(page).toHaveTitle('Adding points · OnCurve');
     await expect(page.getByTestId('real-curve')).toBeVisible();
     await expect(page.getByTestId('mod-sum')).toHaveText('(17, 20)');
 
@@ -198,6 +198,7 @@ test.describe('Learn page', () => {
     await expect(page.getByTestId('real-sum')).not.toHaveText(before ?? '');
 
     // The key exchange table agrees with itself: both sides get the same secret.
+    await page.goto('/learn/key-exchange');
     const row = page.getByTestId('ecdh-example').locator('tbody tr').last();
     const cells = await row.locator('td').allTextContents();
     expect(cells[1]?.split('=').pop()?.trim()).toBe(cells[2]?.split('=').pop()?.trim());
@@ -234,7 +235,7 @@ test.describe('real-number view and the line mod p (C)', () => {
   test('P can be dragged along the curve, and P + (−P) gives a vertical line to O', async ({
     page,
   }) => {
-    await page.goto('/learn');
+    await page.goto('/learn/point-addition');
     const real = page.getByTestId('real-curve');
     await real.scrollIntoViewIfNeeded();
     const before = await real.getByTestId('real-p').textContent();
@@ -294,7 +295,7 @@ test.describe('real-number view and the line mod p (C)', () => {
 test('dragging P follows the curve through its vertical turn onto the lower half', async ({
   page,
 }) => {
-  await page.goto('/learn');
+  await page.goto('/learn/point-addition');
   const real = page.getByTestId('real-curve');
   await real.scrollIntoViewIfNeeded();
   // y² = x³ − x + 1 turns vertical at its left end, where y = 0: the left edge of the
