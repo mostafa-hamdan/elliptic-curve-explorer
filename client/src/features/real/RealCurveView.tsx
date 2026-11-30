@@ -27,6 +27,7 @@ import {
   formatReal,
   isSingularReal,
   leftmostRoot,
+  nearestCurvePoint,
   pointNear,
   realAdd,
   realTickStep,
@@ -59,8 +60,9 @@ const LECTURE = { a: 0, b: 73, P: { x: 2, upper: true }, Q: { x: 3, upper: true 
  * @returns the point, or null when the curve cannot be drawn.
  */
 function pointOf(a: number, b: number, handle: Handle): RealPoint {
-  if (rhs(a, b, handle.x) >= 0) {
-    const y = Math.sqrt(rhs(a, b, handle.x));
+  // A hair below zero is rounding at the place where the curve turns vertical (y = 0).
+  if (rhs(a, b, handle.x) >= -1e-9) {
+    const y = Math.sqrt(Math.max(0, rhs(a, b, handle.x)));
     return { x: handle.x, y: handle.upper ? y : -y };
   }
   const root = leftmostRoot(a, b);
@@ -260,7 +262,15 @@ export function RealCurveView({
       return;
     }
     const at = planeAt(event.clientX, event.clientY);
-    if (at) moveHandle(current.kind, { x: at.x, upper: at.y >= 0 });
+    if (!at) return;
+    // The point of the curve nearest to the cursor on screen, so the dragged point follows
+    // the curve around its vertical turn, between its halves, and onto the loop when the
+    // curve has two parts. (Following only the cursor's x cannot do that.)
+    const nearest = nearestCurvePoint(a, b, view, at, {
+      x: WIDTH / (view.xMax - view.xMin),
+      y: HEIGHT / (view.yMax - view.yMin),
+    });
+    if (nearest) moveHandle(current.kind, { x: nearest.x, upper: nearest.y >= 0 });
   }
 
   function endDrag() {

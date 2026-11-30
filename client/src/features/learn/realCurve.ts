@@ -305,3 +305,73 @@ export function realTickStep(range: number): number {
 export function signedCoefficient(value: bigint, p: bigint): bigint {
   return value > p / 2n ? value - p : value;
 }
+
+/**
+ * The real roots of a depressed cubic t³ + pt + q = 0 (one or three of them).
+ *
+ * Formula: with D = (q/2)² + (p/3)³, Cardano's formula when D ≥ 0, and the trigonometric
+ * form t = 2√(−p/3)·cos(φ/3 − 2πk/3), cos φ = (3q/2p)·√(−3/p), when D < 0.
+ *
+ * @param p - the coefficient of t.
+ * @param q - the constant.
+ * @returns the real roots, in no particular order.
+ */
+export function cubicRealRoots(p: number, q: number): number[] {
+  if (Math.abs(p) < 1e-12) return [Math.cbrt(-q)];
+  const D = (q / 2) ** 2 + (p / 3) ** 3;
+  if (D > 1e-14) {
+    const s = Math.sqrt(D);
+    return [Math.cbrt(-q / 2 + s) + Math.cbrt(-q / 2 - s)];
+  }
+  if (D > -1e-14) return [(3 * q) / p, (-3 * q) / (2 * p)];
+  const r = 2 * Math.sqrt(-p / 3);
+  const phi = Math.acos(Math.max(-1, Math.min(1, ((3 * q) / (2 * p)) * Math.sqrt(-3 / p))));
+  return [0, 1, 2].map((k) => r * Math.cos(phi / 3 - (2 * Math.PI * k) / 3));
+}
+
+/**
+ * The point of the curve closest to a point of the picture, measured as the eye sees it
+ * (in screen pixels, since the two axes usually have different scales). Used for dragging:
+ * the dragged point then follows the cursor smoothly around the place where the curve
+ * turns vertical, from the upper half to the lower one, and onto the closed loop when the
+ * curve has two parts.
+ *
+ * The curve is sampled twice: along x (y = ±√(x³ + ax + b)) and along y (the real roots of
+ * x³ + ax + (b − y²) = 0). Each sampling is dense where the other is sparse, so together
+ * they leave no gaps larger than about a pixel.
+ *
+ * @param a - coefficient a.
+ * @param b - coefficient b.
+ * @param view - the visible window (points slightly outside it count too).
+ * @param target - the cursor, in plane coordinates.
+ * @param scale - screen pixels per unit along x and along y.
+ * @returns the nearest point, or null when no part of the curve is near the window.
+ */
+export function nearestCurvePoint(
+  a: number,
+  b: number,
+  view: RealView,
+  target: { x: number; y: number },
+  scale: { x: number; y: number },
+): { x: number; y: number } | null {
+  const width = view.xMax - view.xMin;
+  const height = view.yMax - view.yMin;
+  let best: { x: number; y: number } | null = null;
+  let bestDistance = Infinity;
+  const consider = (x: number, y: number) => {
+    const distance = ((x - target.x) * scale.x) ** 2 + ((y - target.y) * scale.y) ** 2;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = { x, y };
+    }
+  };
+  for (const piece of curvePieces(a, b, view.xMin - width * 0.1, view.xMax + width * 0.1, 900)) {
+    for (const [x, y] of piece) consider(x, y);
+  }
+  const steps = 700;
+  for (let index = 0; index <= steps; index += 1) {
+    const y = view.yMin - height * 0.1 + (index / steps) * height * 1.2;
+    for (const x of cubicRealRoots(a, b - y * y)) consider(x, y);
+  }
+  return best;
+}

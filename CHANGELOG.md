@@ -11,6 +11,9 @@ All changes a user can see are listed here, newest first.
 
 ### Fixed
 
+- Dragging P or Q in the real-number view follows the curve smoothly: the point is the one
+  nearest to the cursor on screen, so it goes around the vertical turn, between the two
+  halves, and onto the closed loop when the curve has two parts.
 - Signing out no longer leaves an uncaught error in the console when the browser drops the
   request (some browsers do when you leave the page at once); the session is re-read instead.
 

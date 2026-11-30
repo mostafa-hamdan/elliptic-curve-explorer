@@ -290,3 +290,76 @@ test.describe('real-number view and the line mod p (C)', () => {
     await expect(page.getByTestId('explorer-real').getByTestId('real-b')).toHaveValue('-1');
   });
 });
+
+test('dragging P follows the curve through its vertical turn onto the lower half', async ({
+  page,
+}) => {
+  await page.goto('/learn');
+  const real = page.getByTestId('real-curve');
+  await real.scrollIntoViewIfNeeded();
+  // y² = x³ − x + 1 turns vertical at its left end, where y = 0: the left edge of the
+  // curve's outline, level with the middle of the outline (the curve is symmetric).
+  const turn = await real
+    .locator('svg path')
+    .first()
+    .evaluate((element) => {
+      const path = element as SVGPathElement;
+      const svg = path.ownerSVGElement!;
+      const box = path.getBBox();
+      const point = svg.createSVGPoint();
+      point.x = box.x;
+      point.y = box.y + box.height / 2;
+      const screen = point.matrixTransform(svg.getScreenCTM()!);
+      return { x: screen.x, y: screen.y };
+    });
+  const read = async () => {
+    const text = (await real.getByTestId('real-p').textContent())!.replace(/−/g, '-');
+    const [x, y] = text.match(/-?\d+(\.\d+)?(e[+-]?\d+)?/g)!.map(Number);
+    return { x: x!, y: y! };
+  };
+  const ROOT = -1.3247; // the real root of x³ − x + 1
+
+  const handle = (await real.getByTestId('real-handle-p').boundingBox())!;
+  const start = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  // Glide to just left of the turn (above the axis), down past the axis, and on below it.
+  const waypoints = [
+    { x: turn.x - 20, y: turn.y - 45 },
+    { x: turn.x - 20, y: turn.y },
+    { x: turn.x - 20, y: turn.y + 45 },
+  ];
+  let from = start;
+  const seen: Array<{ x: number; y: number }> = [];
+  let atTurn: { x: number; y: number } | null = null;
+  for (const [index, to] of waypoints.entries()) {
+    for (let step = 1; step <= 12; step += 1) {
+      await page.mouse.move(
+        from.x + ((to.x - from.x) * step) / 12,
+        from.y + ((to.y - from.y) * step) / 12,
+      );
+      seen.push(await read());
+    }
+    if (index === 1) atTurn = await read();
+    from = to;
+  }
+  await page.mouse.up();
+
+  // Level with the axis, left of the curve: P sits on the turning point itself.
+  expect(atTurn!.x).toBeCloseTo(ROOT, 1);
+  expect(Math.abs(atTurn!.y)).toBeLessThan(0.25);
+  // It ended on the lower half, near the turn, and the boxes followed it.
+  const end = await read();
+  expect(end.y).toBeLessThan(0);
+  expect(Math.abs(end.x - ROOT)).toBeLessThan(0.3);
+  await expect(real.getByLabel('P below the x-axis')).toBeChecked();
+  expect(Number(await real.getByLabel('x of P').inputValue())).toBeCloseTo(end.x, 2);
+  // Around the turn it never jumped along the curve (the last two legs move 3–4 px a step).
+  for (let index = 13; index < seen.length; index += 1) {
+    const jump = Math.hypot(
+      seen[index]!.x - seen[index - 1]!.x,
+      seen[index]!.y - seen[index - 1]!.y,
+    );
+    expect(jump, `step ${index}`).toBeLessThan(0.4);
+  }
+});

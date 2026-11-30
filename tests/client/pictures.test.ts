@@ -7,12 +7,14 @@ import { describe, expect, it } from 'vitest';
 import { createCurve, multiply } from '@shared/ecc/index.ts';
 import {
   bisectRoot,
+  cubicRealRoots,
   curvePieces,
   drawableCoefficients,
   fitView,
   formatReal,
   isSingularReal,
   leftmostRoot,
+  nearestCurvePoint,
   pointNear,
   realAdd,
   realTickStep,
@@ -259,4 +261,67 @@ describe('the wrapped line mod p (C)', () => {
       expect(covered).toBeCloseTo(size, 9);
     });
   }
+});
+
+describe('dragging along the real curve', () => {
+  const VIEW = { xMin: -3, xMax: 3, yMin: -4, yMax: 4 };
+  const SCALE = { x: 100, y: 50 };
+
+  it('solves x³ + px + q = 0 for one or three real roots', () => {
+    for (const [p, q] of [
+      [-1, 1],
+      [-2, 0],
+      [0, -8],
+      [-3, 2],
+      [5, 1],
+    ] as const) {
+      const roots = cubicRealRoots(p, q);
+      expect(roots.length === 1 || roots.length === 2 || roots.length === 3).toBe(true);
+      for (const x of roots) expect(x ** 3 + p * x + q).toBeCloseTo(0, 6);
+    }
+    expect(cubicRealRoots(-2, 0)).toHaveLength(3);
+    expect(cubicRealRoots(-1, 1)).toHaveLength(1);
+  });
+
+  it('follows the cursor around the vertical turn of y² = x³ − x + 1', () => {
+    const root = leftmostRoot(-1, 1);
+    // Left of the curve, level with the axis: the turning point itself.
+    const turn = nearestCurvePoint(-1, 1, VIEW, { x: root - 0.4, y: 0 }, SCALE)!;
+    expect(turn.x).toBeCloseTo(root, 2);
+    expect(Math.abs(turn.y)).toBeLessThan(0.05);
+    // A little above and below: the upper and the lower half, close to the turn.
+    const above = nearestCurvePoint(-1, 1, VIEW, { x: root - 0.2, y: 0.3 }, SCALE)!;
+    const below = nearestCurvePoint(-1, 1, VIEW, { x: root - 0.2, y: -0.3 }, SCALE)!;
+    expect(above.y).toBeGreaterThan(0);
+    expect(below.y).toBeLessThan(0);
+    expect(Math.abs(above.x - root)).toBeLessThan(0.1);
+    expect(Math.abs(below.x - root)).toBeLessThan(0.1);
+    // Every sample is on the curve.
+    for (const point of [turn, above, below]) {
+      expect(point.y ** 2).toBeCloseTo(rhs(-1, 1, point.x), 4);
+    }
+  });
+
+  it('moves smoothly: a small cursor step never makes the point jump', () => {
+    const root = leftmostRoot(-1, 1);
+    let previous = nearestCurvePoint(-1, 1, VIEW, { x: root - 0.3, y: 1.5 }, SCALE)!;
+    for (let step = 1; step <= 60; step += 1) {
+      const y = 1.5 - step * 0.05; // from above the axis to below it, left of the curve
+      const point = nearestCurvePoint(-1, 1, VIEW, { x: root - 0.3, y }, SCALE)!;
+      const jump = Math.hypot((point.x - previous.x) * SCALE.x, (point.y - previous.y) * SCALE.y);
+      expect(jump, `step ${step}`).toBeLessThan(12);
+      previous = point;
+    }
+    expect(previous.y).toBeLessThan(0);
+  });
+
+  it('reaches the closed loop when the curve has two parts', () => {
+    // y² = x³ − 2x has a loop for −√2 ≤ x ≤ 0 and an open branch from x = √2.
+    const onLoop = nearestCurvePoint(-2, 0, VIEW, { x: -0.7, y: 0.9 }, SCALE)!;
+    expect(onLoop.x).toBeGreaterThan(-Math.SQRT2 - 1e-6);
+    expect(onLoop.x).toBeLessThan(1e-6);
+    expect(onLoop.y ** 2).toBeCloseTo(rhs(-2, 0, onLoop.x), 4);
+    const onBranch = nearestCurvePoint(-2, 0, VIEW, { x: 2, y: 1.5 }, SCALE)!;
+    expect(onBranch.x).toBeGreaterThan(Math.SQRT2 - 1e-6);
+  });
 });
