@@ -89,7 +89,31 @@ const SCREENS: Array<{ name: string; open: (page: Page) => Promise<void> }> = [
     open: async (page) => {
       await page.goto('/encrypt');
       await page.getByTestId('lecture-example').click();
+      await expect(page.getByTestId('encryption-steps')).toBeVisible();
+    },
+  },
+  {
+    name: 'encrypt-decrypt-steps',
+    open: async (page) => {
+      await page.goto('/encrypt');
+      await page.getByTestId('lecture-example').click();
+      await page.getByRole('tab', { name: 'Decrypt' }).click();
       await expect(page.getByTestId('decryption-steps')).toBeVisible();
+    },
+  },
+  {
+    name: 'encrypt-manipulate',
+    open: async (page) => {
+      await page.goto('/learn/tampering-lab');
+      await page.getByRole('button', { name: 'Try it in the tool' }).click();
+      await expect(page.getByTestId('manipulate-pairs')).toBeVisible();
+    },
+  },
+  {
+    name: 'encrypt-key-exchange',
+    open: async (page) => {
+      await page.goto('/encrypt/key-exchange');
+      await expect(page.getByTestId('ecdh')).toBeVisible();
     },
   },
   {

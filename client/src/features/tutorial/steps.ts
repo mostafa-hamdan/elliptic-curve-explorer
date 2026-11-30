@@ -64,7 +64,7 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     target: 'nav',
     title: 'Encrypt, manipulate, decrypt',
-    body: 'The Encrypt page encrypts text with EC ElGamal, decrypts it with the private key, and lets you change a ciphertext without the key, to see what ElGamal does not protect. It opens as a working tool; Learn mode adds every step.',
+    body: 'The Encrypt page has four tabs: encrypt text with EC ElGamal, manipulate a ciphertext without the key, decrypt it with the private key, and agree on a key with ECDH. Turn on Show the steps for the full working.',
   },
   {
     target: 'nav',

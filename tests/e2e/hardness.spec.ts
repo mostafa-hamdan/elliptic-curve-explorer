@@ -42,7 +42,8 @@ test.describe('the discrete logarithm and ECDH (F)', () => {
 
   test('ECDH gives Alice and Bob the same point', async ({ page }) => {
     await page.goto('/encrypt');
-    await page.getByRole('button', { name: 'Jump to Key exchange' }).click();
+    await page.getByRole('tab', { name: 'Key exchange' }).click();
+    await expect(page).toHaveURL(/\/encrypt\/key-exchange$/);
     const card = page.getByTestId('ecdh');
     await card.getByRole('button', { name: 'Random secret for Alice' }).click();
     await card.getByRole('button', { name: 'Random secret for Bob' }).click();

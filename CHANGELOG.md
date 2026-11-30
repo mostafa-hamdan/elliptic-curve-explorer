@@ -14,8 +14,11 @@ All changes a user can see are listed here, newest first.
 - Practice is now Test yourself, the last Learn topic; /practice leads there. The tampering
   lab moved from the Encrypt page to its own Learn topic, whose "Try it in the tool" opens
   Manipulate with "PAY 10" ready to change. The top menu is Explorer, Encrypt, Learn, Help.
-- Encrypt parts have their own addresses: /encrypt/manipulate, /encrypt/decrypt and
-  /encrypt/key-exchange open the page at that part.
+- The Encrypt page is calmer: a compact "Curve and keys" bar, then four tabs (Encrypt,
+  Manipulate, Decrypt, Key exchange), each with its own address (/encrypt/manipulate and so
+  on). Work in one tab is kept while you visit another. One "Show the steps" switch, off at
+  first, replaces the Tool and Learn modes; the lecture example turns it on. "Send to Bob"
+  and "Manipulate it" open the matching tab.
 - The home page is now a short introduction, three large cards leading to the Explorer,
   Encrypt and Learn, and the team. Its former sections (features, how it works, security,
   questions, about) live in Help.

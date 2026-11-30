@@ -95,7 +95,7 @@ interface ManipulateToolProps {
   initialBlock?: string;
   /** Bob's private key as typed on the page, to fill in the decryption. */
   keyText?: string;
-  /** Opens the guided lab with the "PAY 10" story. */
+  /** Opens the tampering lab (a Learn topic) with the "PAY 10" story. */
   onGuidedLab?: () => void;
 }
 
@@ -293,16 +293,11 @@ export function ManipulateTool({
           testId="manipulate-source"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="primary" data-testid="manipulate-load">
+          <Button type="submit" data-testid="manipulate-load">
             Load the ciphertext
           </Button>
           {onGuidedLab && (
-            <Button
-              variant="ghost"
-              icon="book"
-              onClick={onGuidedLab}
-              data-testid="manipulate-guided"
-            >
+            <Button icon="book" onClick={onGuidedLab} data-testid="manipulate-guided">
               Guided example: PAY 10 → PAY 90
             </Button>
           )}
@@ -383,9 +378,7 @@ export function ManipulateTool({
                 />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" onClick={randomD}>
-                  Random D
-                </Button>
+                <Button onClick={randomD}>Random D</Button>
                 <Button
                   onClick={addD}
                   disabled={rows.length === 0 || shiftD.trim() === ''}

@@ -11,6 +11,8 @@ import { Icon, type IconName } from './Icon.tsx';
 export interface TabItem<Id extends string> {
   id: Id;
   label: string;
+  /** A shorter label for phones, where four tabs must share one line. */
+  shortLabel?: string;
   icon?: IconName;
 }
 
@@ -82,11 +84,13 @@ export function Tabs<Id extends string>({
             role="tab"
             aria-selected={selected}
             aria-controls={tabPanelId(idPrefix, item.id)}
+            // The full name for screen readers, whichever label is on screen.
+            aria-label={item.shortLabel ? item.label : undefined}
             // Only the selected tab is in the Tab order; arrows reach the others.
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={cx(
-              'inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors sm:px-4',
+              'inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-4',
               selected
                 ? 'bg-surface text-primary shadow-card'
                 : 'text-ink-soft hover:bg-surface/60 hover:text-ink',
@@ -94,7 +98,14 @@ export function Tabs<Id extends string>({
           >
             {/* Icons are left out on narrow screens so all tabs fit side by side. */}
             {item.icon && <Icon name={item.icon} size={16} className="hidden sm:block" />}
-            {item.label}
+            {item.shortLabel ? (
+              <>
+                <span className="sm:hidden">{item.shortLabel}</span>
+                <span className="hidden sm:inline">{item.label}</span>
+              </>
+            ) : (
+              item.label
+            )}
           </button>
         );
       })}
@@ -107,14 +118,24 @@ interface TabPanelProps {
   id: string;
   /** Whether this panel is the one being shown. Hidden panels are not rendered at all. */
   active: boolean;
+  /**
+   * Keep the panel built while another tab is shown, only hidden, so the work typed into
+   * it (a half-changed ciphertext, say) is still there on coming back.
+   */
+  keepMounted?: boolean;
   children: ReactNode;
 }
 
 /** The content area that belongs to one tab. */
-export function TabPanel({ idPrefix, id, active, children }: TabPanelProps) {
-  if (!active) return null;
+export function TabPanel({ idPrefix, id, active, keepMounted = false, children }: TabPanelProps) {
+  if (!active && !keepMounted) return null;
   return (
-    <div role="tabpanel" id={tabPanelId(idPrefix, id)} aria-labelledby={tabId(idPrefix, id)}>
+    <div
+      role="tabpanel"
+      id={tabPanelId(idPrefix, id)}
+      aria-labelledby={tabId(idPrefix, id)}
+      hidden={!active}
+    >
       {children}
     </div>
   );

@@ -1,5 +1,5 @@
 /**
- * The ciphertext pairs as an editable table, for the Manipulate tool and the guided lab:
+ * The ciphertext pairs as an editable table, for the Manipulate tool and the tampering lab:
  * type a new C1 or C2 into any pair, move pairs up or down, repeat or drop them. Every
  * change is reported with a one-line note, so the page can keep a log. Points are shown
  * the way the ciphertext writes them: (x,y) on small curves, compressed hex on large ones.
@@ -130,7 +130,7 @@ export function PairsTable({ curve, rows, onChange, extra, testId }: PairsTableP
                     <Button size="sm" variant="primary" onClick={save}>
                       Save
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                    <Button size="sm" onClick={() => setEditing(null)}>
                       Cancel
                     </Button>
                   </div>

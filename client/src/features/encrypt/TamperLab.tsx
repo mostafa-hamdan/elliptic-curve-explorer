@@ -250,7 +250,6 @@ export function TamperLab() {
               description="Change the pairs with the buttons in each row or with Eve's tools below. Changed rows are marked."
               actions={
                 <Button
-                  variant="ghost"
                   icon="reset"
                   onClick={() => {
                     setRows(sent.rows);

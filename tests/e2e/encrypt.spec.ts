@@ -1,12 +1,15 @@
 /**
  * Browser tests for the Encrypt page, as a guest: the lecture example in one click, round
- * trips in Quick mode on P-256 (Koblitz, any language) and on classroom curves (point
- * table), Koblitz's lecture example in Learn mode, the warnings for a base point whose
+ * trips on P-256 (Koblitz, any language) and on classroom curves (point table), Koblitz's
+ * lecture example with the steps shown, the four tabs and their addresses, the warnings for a base point whose
  * order is not prime, wrong keys and damaged ciphertexts, and privacy: no request made by
  * the page may carry the private key, the message or the decrypted text.
  */
 import type { Page, Request } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
+
+/** The "Show the steps" switch. */
+const stepsSwitch = (page: Page) => page.getByRole('switch', { name: 'Show the steps' });
 
 /** Open the page and choose a curve. */
 async function openWith(page: Page, curve: string) {
@@ -16,6 +19,8 @@ async function openWith(page: Page, curve: string) {
 
 /** Type a message, encrypt, send to Bob and decrypt; return the decrypted text box. */
 async function roundTrip(page: Page, message: string) {
+  // A round trip ends on the Decrypt tab, so the next one starts by going back.
+  await page.getByRole('tab', { name: 'Encrypt' }).click();
   await page.getByLabel('Message', { exact: true }).fill(message);
   await page.getByRole('button', { name: 'Encrypt', exact: true }).click();
   await expect(page.getByTestId('ciphertext')).toBeVisible({ timeout: 30_000 });
@@ -50,7 +55,7 @@ test.describe('the Encrypt page', () => {
     await expect(picture.getByText('C2 = Pm + kPB')).toBeVisible();
   });
 
-  test('Quick mode on P-256: text in any language, there and back', async ({ page }) => {
+  test('on P-256: text in any language, there and back', async ({ page }) => {
     await page.goto('/encrypt');
     await expect(page.getByLabel('Curve', { exact: true })).toHaveValue('p256');
     await page.getByRole('button', { name: 'Generate' }).click();
@@ -71,6 +76,7 @@ test.describe('the Encrypt page', () => {
     await page.getByRole('button', { name: 'Generate' }).click();
     await expect(await roundTrip(page, 'Hello world')).toHaveText('HELLO WORLD');
 
+    await page.getByRole('tab', { name: 'Encrypt' }).click();
     await page.getByLabel('Message', { exact: true }).fill('PAY 10');
     await page.getByRole('button', { name: 'Encrypt', exact: true }).click();
     await expect(page.getByTestId('encrypt-error')).toContainText('Not allowed: "1", "0"');
@@ -83,7 +89,8 @@ test.describe('the Encrypt page', () => {
 
   test('Koblitz’s lecture example: m = 5 with K = 10 becomes (51, 11)', async ({ page }) => {
     await openWith(page, 'E179(2, 7)');
-    await page.getByTestId('encrypt-mode').getByText('Learn', { exact: true }).click();
+    await page.getByText('Show the steps').click();
+    await expect(stepsSwitch(page)).toBeChecked();
     await page.getByRole('button', { name: 'Generate' }).click();
     await page.getByTestId('message-kind').getByText('One point').click();
     await page.getByText('A number m (Koblitz)').click();
@@ -227,11 +234,10 @@ test.describe('the tampering lab (E), a Learn topic', () => {
   });
 });
 
-test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode', () => {
+test.describe('the working tool: encrypt, manipulate, decrypt without the steps', () => {
   test('changes a P-256 ciphertext without the key and shows both messages', async ({ page }) => {
     await page.goto('/encrypt');
-    const mode = page.getByTestId('encrypt-mode');
-    await expect(mode.getByLabel('Tool', { exact: true })).toBeChecked();
+    await expect(stepsSwitch(page)).not.toBeChecked();
     await page.getByRole('button', { name: 'Generate' }).click();
     const nB = await page.getByLabel("Bob's private key nB").inputValue();
     await page.getByLabel('Message', { exact: true }).fill('PAY 10 to Bob');
@@ -240,6 +246,7 @@ test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode
     const original = await page.getByTestId('ciphertext').inputValue();
 
     await page.getByTestId('manipulate-this').click();
+    await expect(page).toHaveURL(/\/encrypt\/manipulate$/);
     const tool = page.getByTestId('manipulate');
     await expect(tool.getByTestId('manipulate-pairs').locator('tbody tr')).toHaveCount(1);
     // One point holds a 31-byte chunk, so the attacker must know the whole chunk.
@@ -262,14 +269,14 @@ test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode
     await expect(tool.getByTestId('manipulate-verdict')).toContainText('no warning');
 
     // The changed ciphertext, pasted into Decrypt, is accepted as if Alice wrote it.
-    await page.getByRole('button', { name: 'Jump to Decrypt' }).click();
+    await page.getByRole('tab', { name: 'Decrypt' }).click();
     await page.getByTestId('ciphertext-in').fill(changed);
     await page.getByLabel(/^Private key nB/).fill(nB);
     await page.getByRole('button', { name: 'Decrypt', exact: true }).click();
     await expect(page.getByTestId('decrypted-text')).toHaveText('PAY 90 to Bob');
 
-    // Learn mode and its steps were never opened.
-    await expect(mode.getByLabel('Tool', { exact: true })).toBeChecked();
+    // The steps were never shown.
+    await expect(stepsSwitch(page)).not.toBeChecked();
     await expect(page.getByTestId('encryption-steps')).toHaveCount(0);
     await expect(page.getByTestId('decryption-steps')).toHaveCount(0);
   });
@@ -282,7 +289,7 @@ test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode
     const block = await page.getByTestId('ciphertext').inputValue();
 
     // Paste it into Manipulate, as someone who intercepted it would.
-    await page.getByRole('button', { name: 'Jump to Manipulate' }).click();
+    await page.getByRole('tab', { name: 'Manipulate' }).click();
     const tool = page.getByTestId('manipulate');
     await tool.getByTestId('manipulate-source').fill(block);
     await tool.getByTestId('manipulate-load').click();
@@ -309,36 +316,68 @@ test.describe('the working tool: encrypt, manipulate, decrypt without Learn mode
     await expect(page.getByTestId('encryption-steps')).toHaveCount(0);
   });
 
-  test('the mode buttons stay on one line, and the guided example is one click away', async ({
+  test('on a phone the four tabs stay on one line, and the guided example is one click away', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/encrypt');
-    const labels = page.getByTestId('encrypt-mode').locator('label');
-    const tops = await labels.evaluateAll((items) =>
-      items.map((item) => Math.round(item.getBoundingClientRect().top)),
+    const tabs = page.getByRole('tab');
+    await expect(tabs).toHaveCount(4);
+    const boxes = await tabs.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect()),
     );
-    expect(new Set(tops).size).toBe(1);
-    for (const label of await labels.all()) {
-      // One line of text: no taller than the 36-pixel button.
-      expect((await label.boundingBox())!.height).toBeLessThanOrEqual(36);
-    }
+    expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(1);
+    for (const box of boxes) expect(box.height).toBeLessThanOrEqual(36);
+    // Every tab fits: the row never has to scroll sideways.
+    const row = page.getByRole('tablist');
+    const fits = await row.evaluate((list) => list.scrollWidth <= list.clientWidth);
+    expect(fits).toBe(true);
+    // The short label on screen; the full name for screen readers.
+    await expect(page.getByRole('tab', { name: 'Key exchange' })).toHaveText('ECDH', {
+      useInnerText: true,
+    });
+    await page.getByRole('tab', { name: 'Manipulate' }).click();
     await page.getByTestId('manipulate-guided').click();
     await expect(page).toHaveURL(/\/learn\/tampering-lab$/);
     await expect(page.getByTestId('tamper-lab')).toBeVisible();
   });
 
-  test('each part has its own address', async ({ page }) => {
-    for (const [part, heading] of [
-      ['manipulate', /Manipulate/],
-      ['decrypt', /Decrypt/],
-      ['key-exchange', /Key exchange \(ECDH\)/],
+  test('each tab has its own address', async ({ page }) => {
+    for (const [part, tab, heading] of [
+      ['manipulate', 'Manipulate', 'Manipulate a ciphertext'],
+      ['decrypt', 'Decrypt', 'Decrypt'],
+      ['key-exchange', 'Key exchange', 'Key exchange (ECDH)'],
     ] as const) {
       await page.goto(`/encrypt/${part}`);
-      await expect(page.getByRole('heading', { name: heading })).toBeInViewport();
+      await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        page.getByRole('heading', { level: 2, name: heading, exact: true }),
+      ).toBeVisible();
     }
     await page.goto('/encrypt/no-such-part');
     await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  });
+
+  test('switching tabs keeps the work in each, and Back returns to the tab before', async ({
+    page,
+  }) => {
+    await page.goto('/encrypt');
+    await page.getByLabel('Message', { exact: true }).fill('Kept while away');
+    await page.getByRole('tab', { name: 'Decrypt' }).click();
+    await expect(page).toHaveURL(/\/encrypt\/decrypt$/);
+    await page.getByTestId('ciphertext-in').fill('not yet a ciphertext');
+    // The arrow keys move between tabs too.
+    await page.getByRole('tab', { name: 'Decrypt' }).press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Key exchange' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(/\/encrypt\/decrypt$/);
+    await expect(page.getByTestId('ciphertext-in')).toHaveValue('not yet a ciphertext');
+    await page.getByRole('tab', { name: 'Encrypt' }).click();
+    await expect(page).toHaveURL(/\/encrypt$/);
+    await expect(page.getByLabel('Message', { exact: true })).toHaveValue('Kept while away');
   });
 });
 
@@ -355,11 +394,14 @@ test('the Learn topic "Encryption with ECC" shows the lecture example and opens 
   await page.getByRole('button', { name: 'Open the Encrypt page' }).click();
   await expect(page).toHaveURL(/\/encrypt$/);
   // The same example is worked out there, every step shown.
-  await expect(page.getByTestId('encrypt-mode').getByLabel('Learn', { exact: true })).toBeChecked();
+  await expect(stepsSwitch(page)).toBeChecked();
+  await expect(page.getByTestId('encryption-steps')).toBeVisible();
+  await page.getByRole('tab', { name: 'Decrypt' }).click();
   await expect(page.getByTestId('decryption-steps')).toBeVisible();
   // Reloading does not load the example again: the page opens as the plain tool.
   await page.reload();
-  await expect(page.getByTestId('encrypt-mode').getByLabel('Tool', { exact: true })).toBeChecked();
+  await expect(stepsSwitch(page)).not.toBeChecked();
+  await expect(page.getByTestId('decryption-steps')).toHaveCount(0);
 });
 
 test('the tampering topic opens the full tool with "PAY 10" ready to change', async ({ page }) => {

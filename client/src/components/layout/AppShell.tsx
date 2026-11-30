@@ -3,7 +3,7 @@
  * controls, the main content area, the footer, and the app-wide pop-ups (settings,
  * keyboard shortcuts, the guided tour). It also listens for the keyboard shortcuts.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { cx } from '../../lib/cx.ts';
 import { ENCRYPT_PATH, EXPLORER_PATH, HOME_PATH, ISSUES_URL } from '../../lib/paths.ts';
@@ -162,14 +162,20 @@ function AccountButton() {
   );
 }
 
+/** True for the Encrypt page and its tabs (/encrypt, /encrypt/manipulate, …). */
+const onEncrypt = (path: string) => path === ENCRYPT_PATH || path.startsWith(`${ENCRYPT_PATH}/`);
+
 /**
  * Start each new page at the top, as a browser does for ordinary links; an address with a
- * #part, such as /explorer#backwards, scrolls to that part instead. The Encrypt page
- * scrolls to its own parts (/encrypt/manipulate and so on).
+ * #part, such as /explorer#backwards, scrolls to that part instead. Switching between the
+ * Encrypt page's tabs changes the address too, but it is the same page, so the view stays.
  */
 function useScrollOnNavigate(): void {
   const { pathname, hash } = useLocation();
+  const previous = useRef(pathname);
   useEffect(() => {
+    const before = previous.current;
+    previous.current = pathname;
     if (hash) {
       // Wait a frame: the page holding the part may still be drawing.
       const frame = window.requestAnimationFrame(() => {
@@ -177,7 +183,9 @@ function useScrollOnNavigate(): void {
       });
       return () => window.cancelAnimationFrame(frame);
     }
-    if (!pathname.startsWith(`${ENCRYPT_PATH}/`)) window.scrollTo(0, 0);
+    if (!(before !== pathname && onEncrypt(before) && onEncrypt(pathname))) {
+      window.scrollTo(0, 0);
+    }
     return undefined;
   }, [pathname, hash]);
 }
