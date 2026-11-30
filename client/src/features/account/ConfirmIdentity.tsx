@@ -241,7 +241,6 @@ function ConfirmDialog({
       footer={
         <>
           <Button
-            variant="ghost"
             onClick={() => {
               clear();
               onCancel();
@@ -330,7 +329,6 @@ export function ConfirmStatusCard() {
             </p>
             <Button
               size="sm"
-              variant="ghost"
               icon="lock"
               onClick={() => {
                 setError(null);

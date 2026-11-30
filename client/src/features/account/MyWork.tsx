@@ -211,17 +211,12 @@ export function MyWork() {
                   <Button size="sm" variant="danger" onClick={() => void clearHistory()}>
                     Yes, clear it
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
+                  <Button size="sm" onClick={() => setConfirmClear(false)}>
                     Keep it
                   </Button>
                 </>
               ) : (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon="trash"
-                  onClick={() => setConfirmClear(true)}
-                >
+                <Button size="sm" icon="trash" onClick={() => setConfirmClear(true)}>
                   Clear history
                 </Button>
               )

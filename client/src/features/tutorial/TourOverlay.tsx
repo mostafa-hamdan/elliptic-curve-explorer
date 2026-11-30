@@ -255,7 +255,7 @@ export function TourOverlay() {
           {step.body}
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <Button variant="ghost" size="sm" onClick={finish}>
+          <Button size="sm" onClick={finish}>
             Skip tour
           </Button>
           <div className="flex gap-2">

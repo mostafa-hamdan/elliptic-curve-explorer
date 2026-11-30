@@ -19,6 +19,10 @@ All changes a user can see are listed here, newest first.
   on). Work in one tab is kept while you visit another. One "Show the steps" switch, off at
   first, replaces the Tool and Learn modes; the lecture example turns it on. "Send to Bob"
   and "Manipulate it" open the matching tab.
+- The Explorer's "Going backwards" panel on the Multiply tab is closed until you open it
+  (the Learn topic on the discrete logarithm opens it directly). Buttons follow one rule
+  across the app: one filled button per card for the main action, bordered buttons for the
+  others, and plain ones only for icons and toolbars.
 - The home page is now a short introduction, three large cards leading to the Explorer,
   Encrypt and Learn, and the team. Its former sections (features, how it works, security,
   questions, about) live in Help.

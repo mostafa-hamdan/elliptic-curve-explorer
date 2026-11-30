@@ -1,11 +1,12 @@
 /**
- * The Multiply tab's "going backwards" panel. Computing kP is fast; finding k from P and
- * Q = kP (the discrete logarithm) means trying k = 1, 2, 3, …, which is quick on a
- * classroom curve and hopeless on a 256-bit one. A second part measures double-and-add
- * against adding P again and again, in this browser, to show why the forward direction is
- * fast. The search and the multiplication are the engine's.
+ * The Multiply tab's "going backwards" panel, closed until opened. Computing kP is fast;
+ * finding k from P and Q = kP (the discrete logarithm) means trying k = 1, 2, 3, …, which
+ * is quick on a classroom curve and hopeless on a 256-bit one. A second part measures
+ * double-and-add against adding P again and again, in this browser, to show why the
+ * forward direction is fast. The search and the multiplication are the engine's.
  */
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { useLocation } from 'react-router';
 import {
   add,
   bitLength,
@@ -19,7 +20,9 @@ import {
 } from '@shared/ecc/index.ts';
 import { Button } from '../../components/ui/Button.tsx';
 import { Callout } from '../../components/ui/Callout.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { InputField } from '../../components/ui/InputField.tsx';
+import { cx } from '../../lib/cx.ts';
 import { grouped, pointText } from '../../lib/format.ts';
 
 /** The most multiples the search tries (enough for every curve the app can list). */
@@ -64,6 +67,12 @@ interface BackwardsPanelProps {
 
 /** The panel. */
 export function BackwardsPanel({ curve, P, k, initialQ }: BackwardsPanelProps) {
+  // Closed at first, to keep the tab short; open when the address points here
+  // (/explorer#backwards, from the Learn topic). A click then decides.
+  const { hash } = useLocation();
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? hash === '#backwards';
+  const bodyId = useId();
   const [qText, setQText] = useState(initialQ);
   const [search, setSearch] = useState<{
     text: string;
@@ -137,82 +146,104 @@ export function BackwardsPanel({ curve, P, k, initialQ }: BackwardsPanelProps) {
       // The Learn topic on the discrete logarithm links here as /explorer#backwards.
       id="backwards"
       aria-labelledby="backwards-heading"
-      className="scroll-mt-20 space-y-4 rounded-xl border border-line p-4"
+      className="scroll-mt-20 rounded-xl border border-line"
       data-testid="backwards"
     >
-      <div>
-        <h3 id="backwards-heading" className="text-base font-semibold text-ink">
-          Going backwards: find k from P and Q
-        </h3>
-        <p className="mt-1 text-note text-ink-soft">
-          Given P and Q = kP, the only general way on a curve like this is to try P, 2P, 3P, … until
-          one equals Q: the discrete logarithm problem.
-        </p>
-      </div>
-      {searchable ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <InputField
-            label="Q"
-            value={qText}
-            onChange={setQText}
-            placeholder="(x, y)"
-            className="w-48"
-            testId="dlog-q"
+      <h3 id="backwards-heading" className="m-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
+          onClick={() => setToggled(!open)}
+          className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl px-4 py-3 text-left hover:bg-sunken"
+        >
+          <span className="min-w-0">
+            <span className="block text-base font-semibold text-ink">
+              Going backwards: find k from P and Q
+            </span>
+            <span className="mt-0.5 block text-note font-normal text-ink-soft">
+              The discrete logarithm by trying, and a race between the two ways of computing kP.
+            </span>
+          </span>
+          <Icon
+            name="chevronDown"
+            size={18}
+            className={cx('mt-1 shrink-0 text-muted transition-transform', open && 'rotate-180')}
           />
-          <Button onClick={findK} data-testid="dlog-find">
-            Find k by trying
-          </Button>
-        </div>
-      ) : (
-        <p className="text-note text-ink-soft" data-testid="dlog-hopeless">
-          On a curve this large there is nothing to try here: P has about p ≈ 2^
-          {curve.p.toString(2).length} multiples, so even a billion tries a second would take{' '}
-          {describeDuration((Number(curve.p) / 1e9) * 1000)}. The race below shows why the forward
-          direction is fast all the same.
-        </p>
-      )}
-      {search && (
-        <div className="space-y-2" data-testid="dlog-result">
-          <p className={`text-sm font-medium ${search.found ? 'text-success' : 'text-ink'}`}>
-            {search.text}
+        </button>
+      </h3>
+      {open && (
+        <div id={bodyId} className="space-y-4 border-t border-line p-4">
+          <p className="text-note text-ink-soft">
+            Given P and Q = kP, the only general way on a curve like this is to try P, 2P, 3P, …
+            until one equals Q: the discrete logarithm problem.
           </p>
-          <p className="font-mono text-note break-words text-ink-soft">
-            {search.multiples
-              .map(([index, point]) => `${index}P = ${pointText(point)}`)
-              .join(' · ')}
-            {search.multiples.length === 12 ? ' · …' : ''}
-          </p>
-        </div>
-      )}
+          {searchable ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <InputField
+                label="Q"
+                value={qText}
+                onChange={setQText}
+                placeholder="(x, y)"
+                className="w-48"
+                testId="dlog-q"
+              />
+              <Button onClick={findK} data-testid="dlog-find">
+                Find k by trying
+              </Button>
+            </div>
+          ) : (
+            <p className="text-note text-ink-soft" data-testid="dlog-hopeless">
+              On a curve this large there is nothing to try here: P has about p ≈ 2^
+              {curve.p.toString(2).length} multiples, so even a billion tries a second would take{' '}
+              {describeDuration((Number(curve.p) / 1e9) * 1000)}. The race below shows why the
+              forward direction is fast all the same.
+            </p>
+          )}
+          {search && (
+            <div className="space-y-2" data-testid="dlog-result">
+              <p className={`text-sm font-medium ${search.found ? 'text-success' : 'text-ink'}`}>
+                {search.text}
+              </p>
+              <p className="font-mono text-note break-words text-ink-soft">
+                {search.multiples
+                  .map(([index, point]) => `${index}P = ${pointText(point)}`)
+                  .join(' · ')}
+                {search.multiples.length === 12 ? ' · …' : ''}
+              </p>
+            </div>
+          )}
 
-      <div className="border-t border-line pt-4">
-        <h4 className="text-sm font-semibold text-ink">Why the forward direction is fast</h4>
-        <p className="mt-1 text-note text-ink-soft">
-          Measure kP for the k above both ways, in this browser: double-and-add, and adding P to
-          itself k − 1 times.
-        </p>
-        <Button className="mt-2" onClick={measure} disabled={k === null} data-testid="race-run">
-          Measure both
-        </Button>
-        {race && (
-          <dl className="mt-3 grid gap-1 text-sm" data-testid="race-result">
-            <div className="flex flex-wrap gap-x-2">
-              <dt className="font-medium text-ink">Double-and-add:</dt>
-              <dd className="text-ink-soft">{race.fast}</dd>
-            </div>
-            <div className="flex flex-wrap gap-x-2">
-              <dt className="font-medium text-ink">Repeated addition:</dt>
-              <dd className="text-ink-soft" data-testid="race-slow">
-                {race.slow}
-              </dd>
-            </div>
-          </dl>
-        )}
-      </div>
-      {problem && (
-        <Callout tone="danger" role="alert">
-          {problem}
-        </Callout>
+          <div className="border-t border-line pt-4">
+            <h4 className="text-sm font-semibold text-ink">Why the forward direction is fast</h4>
+            <p className="mt-1 text-note text-ink-soft">
+              Measure kP for the k above both ways, in this browser: double-and-add, and adding P to
+              itself k − 1 times.
+            </p>
+            <Button className="mt-2" onClick={measure} disabled={k === null} data-testid="race-run">
+              Measure both
+            </Button>
+            {race && (
+              <dl className="mt-3 grid gap-1 text-sm" data-testid="race-result">
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="font-medium text-ink">Double-and-add:</dt>
+                  <dd className="text-ink-soft">{race.fast}</dd>
+                </div>
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="font-medium text-ink">Repeated addition:</dt>
+                  <dd className="text-ink-soft" data-testid="race-slow">
+                    {race.slow}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </div>
+          {problem && (
+            <Callout tone="danger" role="alert">
+              {problem}
+            </Callout>
+          )}
+        </div>
       )}
     </section>
   );

@@ -30,7 +30,7 @@ export function ResultActions({ csvLabel, makeCsv, testId }: ResultActionsProps)
       >
         {csvLabel}
       </Button>
-      <Button size="sm" variant="ghost" icon="printer" onClick={() => navigate('/report')}>
+      <Button size="sm" icon="printer" onClick={() => navigate('/report')}>
         Printable report
       </Button>
     </div>

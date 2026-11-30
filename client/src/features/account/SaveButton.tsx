@@ -88,9 +88,7 @@ export function SaveButton({ kind, data, defaultName, label }: SaveButtonProps) 
               </Callout>
             )}
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
+              <Button onClick={() => setOpen(false)}>Cancel</Button>
               <Button type="submit" variant="primary" icon="save">
                 Save
               </Button>
@@ -112,9 +110,7 @@ export function SaveButton({ kind, data, defaultName, label }: SaveButtonProps) 
                 <span className="font-medium text-ink">{defaultName}</span>” will be saved for you.
               </p>
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="ghost" onClick={() => setOpen(false)}>
-                  Not now
-                </Button>
+                <Button onClick={() => setOpen(false)}>Not now</Button>
                 <Button onClick={() => continueTo('/signup')}>Create account</Button>
                 <Button variant="primary" icon="user" onClick={() => continueTo('/signin')}>
                   Sign in

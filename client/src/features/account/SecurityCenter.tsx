@@ -283,7 +283,6 @@ function TwoFactorSection() {
                 Confirm and turn on
               </Button>
               <Button
-                variant="ghost"
                 onClick={() => {
                   setSetup(null);
                   setCode('');
@@ -350,9 +349,7 @@ function RecoverySection() {
       {codes ? (
         <div className="space-y-3">
           <RecoveryCodes codes={codes} email={user?.email ?? ''} />
-          <Button variant="ghost" onClick={() => setCodes(null)}>
-            I have saved them
-          </Button>
+          <Button onClick={() => setCodes(null)}>I have saved them</Button>
         </div>
       ) : (
         <div className="space-y-3">

@@ -225,7 +225,6 @@ export function MultiplesAnimation({ curve, point }: MultiplesAnimationProps) {
             Next multiple
           </Button>
           <Button
-            variant="ghost"
             icon="reset"
             onClick={() => {
               setShown(1);

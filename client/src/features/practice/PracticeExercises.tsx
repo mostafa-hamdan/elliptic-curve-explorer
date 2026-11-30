@@ -141,7 +141,7 @@ function StepRow({
               {step.working}
             </p>
           ) : (
-            <Button size="sm" variant="ghost" onClick={onReveal}>
+            <Button size="sm" onClick={onReveal}>
               Show how
             </Button>
           )}

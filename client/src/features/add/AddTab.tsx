@@ -157,7 +157,6 @@ export function AddTab() {
           </Button>
           <Button onClick={() => calculate(true)}>Double P (2P)</Button>
           <Button
-            variant="ghost"
             icon="swap"
             onClick={() => {
               setPoint('P', state.pointQ);
@@ -167,7 +166,6 @@ export function AddTab() {
             Swap P and Q
           </Button>
           <Button
-            variant="ghost"
             disabled={!curve || !usableP}
             title="Fill Q with the inverse of P, to see that P + (−P) = O"
             onClick={() => {

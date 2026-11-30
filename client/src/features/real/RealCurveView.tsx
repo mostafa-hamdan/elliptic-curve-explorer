@@ -549,12 +549,7 @@ export function RealCurveView({
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" icon="zoomIn" aria-label="Zoom in" onClick={() => zoom(0.7)} />
           <Button size="sm" icon="zoomOut" aria-label="Zoom out" onClick={() => zoom(1 / 0.7)} />
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => fit(a, b, [P, Q, sum, third])}
-            data-testid="real-fit"
-          >
+          <Button size="sm" onClick={() => fit(a, b, [P, Q, sum, third])} data-testid="real-fit">
             Fit all points
           </Button>
           <span className="text-note text-muted">
@@ -577,7 +572,6 @@ export function RealCurveView({
             </Button>
             <Button
               size="sm"
-              variant="ghost"
               disabled={sum === null}
               onClick={doubleResult}
               data-testid="real-double-r"

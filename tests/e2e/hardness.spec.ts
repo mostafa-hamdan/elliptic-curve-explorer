@@ -12,6 +12,7 @@ test.describe('the discrete logarithm and ECDH (F)', () => {
     await choosePreset(page, 'E23(9, 17)');
     await openTab(page, 'Multiply');
     const panel = page.getByTestId('backwards');
+    await panel.getByRole('button', { name: /Going backwards/ }).click();
     await expect(panel.getByTestId('dlog-q')).toHaveValue('(4, 5)');
     await panel.getByTestId('dlog-find').click();
     await expect(panel.getByTestId('dlog-result')).toContainText('k = 9 found after 9 tries');
@@ -33,6 +34,9 @@ test.describe('the discrete logarithm and ECDH (F)', () => {
     // A 256-bit k, as a real private key would be.
     await page.getByLabel('k', { exact: true }).fill('0x' + 'ab'.repeat(32));
     const panel = page.getByTestId('backwards');
+    // Closed at first, to keep the tab short.
+    await expect(panel.getByTestId('race-run')).toHaveCount(0);
+    await panel.getByRole('button', { name: /Going backwards/ }).click();
     await panel.getByTestId('race-run').click();
     await expect(panel.getByTestId('race-slow')).toContainText('estimated from 20,000');
     await expect(panel.getByTestId('race-slow')).toContainText('years');
