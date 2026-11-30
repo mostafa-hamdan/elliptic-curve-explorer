@@ -86,10 +86,8 @@ These are meant as raw material for the project report.
 - **Offline helper first.** It always works, needs no key, and explains results from the
   engine's own step data. AI mode is used only when the server has a key and the user is
   signed in; any failure falls back to the offline helper with a short notice.
-- **AI mode has two providers, chosen by `AI_PROVIDER`.** OpenAI is the default
-  (`gpt-6-luna`, the Responses API); Anthropic stays available
-  (Claude Haiku 5.5, effort `low`). Both use a manual tool loop with the same six
-  engine-backed tools and strict schemas, at most six rounds, 20 questions per user per
+- **AI mode uses OpenAI** (`gpt-6-luna`, the Responses API) with a manual tool loop over
+  the engine-backed tools and strict schemas, at most six rounds, 20 questions per user per
   hour, 500 characters per question.
 - **The reasoning effort is a setting** (`OPENAI_REASONING_EFFORT`, `low` by default),
   passed on as written so a future value needs no code change. If the model refuses it,
@@ -103,8 +101,8 @@ These are meant as raw material for the project report.
   offline helper with a notice. The tool results include every intermediate value of the
   hand method (λ products, λ², x₁ − x₃, the inverse check), so a fully worked answer can
   quote all of them.
-- **The provider never changes by itself.** A missing key or a mistyped `AI_PROVIDER` turns
-  AI mode off, so questions cannot reach a company nobody chose.
+- **No key, no AI mode.** Without `OPENAI_API_KEY` the offline helper answers everything,
+  and nothing leaves the server.
 - **Responses API with `store: false`.** Each request carries the whole exchange, including
   the reasoning items, so a hosted server keeps no state and OpenAI is asked to store none.
 - **A global daily cap puts a ceiling on the bill.** One database counter per UTC day. A

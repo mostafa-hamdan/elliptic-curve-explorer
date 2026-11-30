@@ -1,13 +1,11 @@
 /**
  * Tests for the "every number from a tool" check on AI answers, for the reasoning-effort
- * setting, and for both providers retrying once and then falling back. Scripted stand-ins
- * replace the models, so no real API call is made.
+ * setting, and for retrying once and then falling back. A scripted OpenAI stand-in
+ * replaces the model, so no real API call is made.
  */
-import type Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anthropicProvider } from '../../server/assistant/anthropic.ts';
 import {
   AnswerCheck,
   canonicalNumber,
@@ -140,37 +138,6 @@ function scriptedOpenAi(turns: Turn[]) {
   return { provider, requests };
 }
 
-/** A stand-in Anthropic provider that plays back turns and records the requests. */
-function scriptedAnthropic(turns: Turn[]) {
-  const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
-  const provider = anthropicProvider({
-    messages: {
-      create: async (params) => {
-        requests.push(structuredClone(params));
-        const turn = turns.shift();
-        if (!turn) throw new Error('No more scripted replies');
-        const content =
-          'tool' in turn
-            ? [{ type: 'tool_use', id: 'call_1', name: 'add_points', input: turn.tool }]
-            : [{ type: 'text', text: turn.text }];
-        return {
-          id: 'msg',
-          type: 'message',
-          role: 'assistant',
-          content,
-          stop_reason: 'tool' in turn ? 'tool_use' : 'end_turn',
-        } as never;
-      },
-    },
-  });
-  return { provider, requests };
-}
-
-const PROVIDERS = [
-  ['OpenAI', (turns: Turn[]) => scriptedOpenAi(turns)],
-  ['Anthropic', (turns: Turn[]) => scriptedAnthropic(turns)],
-] as const;
-
 let app: FastifyInstance | undefined;
 afterEach(async () => {
   await app?.close();
@@ -187,9 +154,12 @@ async function signedIn(provider: AssistantProvider): Promise<TestBrowser> {
   return browser;
 }
 
-describe.each(PROVIDERS)('the number check with %s', (_name, build) => {
+describe('the number check', () => {
   it('passes an answer whose numbers came from a tool, with no extra request', async () => {
-    const { provider, requests } = build([{ tool: ADD_ARGS }, { text: 'P + Q = (17, 20).' }]);
+    const { provider, requests } = scriptedOpenAi([
+      { tool: ADD_ARGS },
+      { text: 'P + Q = (17, 20).' },
+    ]);
     const browser = await signedIn(provider);
     expect((await browser.request('POST', '/api/assistant', ASK)).json()).toEqual({
       answer: 'P + Q = (17, 20).',
@@ -199,7 +169,7 @@ describe.each(PROVIDERS)('the number check with %s', (_name, build) => {
   });
 
   it('retries once with a reminder, and shows the corrected answer', async () => {
-    const { provider, requests } = build([
+    const { provider, requests } = scriptedOpenAi([
       { text: 'P + Q = (5, 7).' },
       { tool: ADD_ARGS },
       { text: 'P + Q = (17, 20).' },
@@ -214,7 +184,7 @@ describe.each(PROVIDERS)('the number check with %s', (_name, build) => {
   });
 
   it('answers with the offline helper when the retry fails as well', async () => {
-    const { provider, requests } = build([
+    const { provider, requests } = scriptedOpenAi([
       { text: 'P + Q = (5, 7).' },
       { text: 'Sorry: P + Q = (5, 7).' },
     ]);

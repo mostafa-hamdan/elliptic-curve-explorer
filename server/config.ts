@@ -4,9 +4,6 @@
  */
 import { optionalEnv } from './env.ts';
 
-/** The AI providers the assistant can use. */
-export type AiProviderName = 'openai' | 'anthropic';
-
 /** AI questions allowed per day when AI_DAILY_LIMIT is missing or invalid. */
 export const DEFAULT_AI_DAILY_LIMIT = 50;
 
@@ -16,11 +13,7 @@ export interface ServerConfig {
   sessionSecret: string;
   /** True when running on a hosting platform over HTTPS: adds Secure cookies and HSTS. */
   hosted: boolean;
-  /** Who receives AI questions; null when AI_PROVIDER holds an unknown value (AI mode off). */
-  aiProvider: AiProviderName | null;
-  /** Key used when the provider is Anthropic; without it, the offline helper only. */
-  anthropicApiKey: string | undefined;
-  /** Key used when the provider is OpenAI; without it, the offline helper only. */
+  /** The OpenAI key for the assistant's AI mode; without it, the offline helper only. */
   openaiApiKey: string | undefined;
   /** The OpenAI model. */
   openaiModel: string;
@@ -43,17 +36,6 @@ export interface ServerConfig {
 function numberSetting(name: string, fallback: number): number {
   const value = Number(optionalEnv(name));
   return Number.isInteger(value) && value > 0 ? value : fallback;
-}
-
-/**
- * Read AI_PROVIDER. A typo must not send questions to a company nobody chose, so an unknown
- * value turns AI mode off instead of picking one.
- *
- * @returns the provider ("openai" when the setting is empty), or null for an unknown value.
- */
-function aiProviderSetting(): AiProviderName | null {
-  const value = optionalEnv('AI_PROVIDER')?.toLowerCase() ?? 'openai';
-  return value === 'openai' || value === 'anthropic' ? value : null;
 }
 
 /**
@@ -100,8 +82,6 @@ export function loadConfig(): ServerConfig {
   return {
     sessionSecret,
     hosted: optionalEnv('HOSTED') === '1',
-    aiProvider: aiProviderSetting(),
-    anthropicApiKey: optionalEnv('ANTHROPIC_API_KEY'),
     openaiApiKey: optionalEnv('OPENAI_API_KEY'),
     openaiModel: optionalEnv('OPENAI_MODEL') ?? 'gpt-6-luna',
     openaiReasoningEffort: reasoningEffortSetting(),

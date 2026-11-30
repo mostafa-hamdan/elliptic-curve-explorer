@@ -13,8 +13,6 @@ import { openDatabase, type Database } from '../../server/db/client.ts';
 export const TEST_CONFIG: ServerConfig = {
   sessionSecret: 'test-secret-that-is-long-enough-for-the-server-checks',
   hosted: false,
-  aiProvider: 'openai',
-  anthropicApiKey: undefined,
   openaiApiKey: undefined,
   openaiModel: 'gpt-6-luna',
   openaiReasoningEffort: 'low',

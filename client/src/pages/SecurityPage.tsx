@@ -10,8 +10,8 @@ import { api } from '../lib/api.ts';
 import { usePageTitle } from '../lib/usePageTitle.ts';
 
 /**
- * Says which company receives assistant questions on this server. Asked from the server, so
- * the page cannot drift from the real AI_PROVIDER setting.
+ * Says whether assistant questions leave this server, and to whom. Asked from the server, so
+ * the page cannot drift from its real settings.
  */
 function AiProviderNote() {
   const [who, setWho] = useState<{ provider?: string; model?: string } | null>(null);
@@ -34,8 +34,7 @@ function AiProviderNote() {
     <>
       The offline helper runs in your browser and sends nothing. AI mode is optional and for
       signed-in users: your question, the last few messages and a short description of your current
-      curve and points go through this server to one provider, OpenAI by default or Anthropic, set
-      by the server’s AI_PROVIDER setting. Your email and password are not sent.{' '}
+      curve and points go through this server to OpenAI. Your email and password are not sent.{' '}
       <span className="font-medium text-ink" data-testid="ai-provider-note">
         {who === null
           ? ''

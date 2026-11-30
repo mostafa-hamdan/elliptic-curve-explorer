@@ -1,14 +1,12 @@
 /**
- * Tests for the AI provider setting, with scripted stand-ins so no real API call is made.
- * The same route behavior is checked for both providers. For OpenAI the real SDK also runs
- * against a fake network, which proves the exact endpoint and how real errors are handled.
- * Also covers the global daily cap.
+ * Tests for the assistant's AI mode with OpenAI, using a scripted stand-in so no real API
+ * call is made: the route's rules, the requests sent, failures, and the settings. The real
+ * SDK also runs against a fake network, which proves the exact endpoint and how real
+ * errors are handled. Also covers the global daily cap.
  */
-import type Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anthropicProvider, type AnthropicClient } from '../../server/assistant/anthropic.ts';
 import {
   countDailyQuestion,
   DAILY_LIMIT_NOTICE,
@@ -23,7 +21,7 @@ import {
 } from '../../server/assistant/openai.ts';
 import { createAssistantProvider, describeAiSetup } from '../../server/assistant/provider.ts';
 import { SYSTEM_PROMPT, type AssistantProvider } from '../../server/assistant/run.ts';
-import { anthropicTools, ASSISTANT_TOOLS, openAiTools } from '../../server/assistant/tools.ts';
+import { ASSISTANT_TOOLS, openAiTools } from '../../server/assistant/tools.ts';
 import { loadConfig, type ServerConfig } from '../../server/config.ts';
 import { openDatabase } from '../../server/db/client.ts';
 import { AI_MESSAGES_PER_HOUR } from '../../server/routes/assistant.ts';
@@ -32,7 +30,7 @@ import { createTestApp, TEST_CONFIG, TestBrowser } from './helpers.ts';
 const ASK = { question: 'What is (3, 10) + (9, 7) on E23(1, 1)?', history: [], context: '' };
 const ADD_ARGS = { p: '23', a: '1', b: '1', px: '3', py: '10', qx: '9', qy: '7' };
 
-/** One model turn, described the same way for both providers. */
+/** One model turn: a tool call, a text answer, a refusal, or an error. */
 type Turn = { tool: Record<string, string> } | { text: string } | { refuse: true } | Error;
 
 /** Build an OpenAI response object. Only the fields the app reads are filled in. */
@@ -87,37 +85,6 @@ function scriptedOpenAi(turns: Turn[]) {
   return { provider: openAiProvider(client), requests };
 }
 
-/** A provider built on a stand-in Anthropic client that plays back the given turns. */
-function scriptedAnthropic(turns: Turn[]) {
-  const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
-  const client: AnthropicClient = {
-    messages: {
-      create: async (params) => {
-        requests.push(structuredClone(params));
-        const turn = turns.shift();
-        if (!turn) throw new Error('No more scripted replies');
-        if (turn instanceof Error) throw turn;
-        const message = (content: unknown[], stop_reason: string) =>
-          ({ id: 'msg', type: 'message', role: 'assistant', content, stop_reason }) as never;
-        if ('tool' in turn) {
-          return message(
-            [{ type: 'tool_use', id: 'call_1', name: 'add_points', input: turn.tool }],
-            'tool_use',
-          );
-        }
-        if ('refuse' in turn) return message([], 'refusal');
-        return message([{ type: 'text', text: turn.text }], 'end_turn');
-      },
-    },
-  };
-  return { provider: anthropicProvider(client), requests };
-}
-
-const PROVIDERS = [
-  ['OpenAI', (turns: Turn[]) => scriptedOpenAi(turns)],
-  ['Anthropic', (turns: Turn[]) => scriptedAnthropic(turns)],
-] as const;
-
 let app: FastifyInstance | undefined;
 afterEach(async () => {
   await app?.close();
@@ -147,16 +114,16 @@ function openAiError(status: number, code: string): Error {
   );
 }
 
-describe.each(PROVIDERS)('the same rules with %s', (name, build) => {
+describe('the AI mode route', () => {
   it('runs the engine tool and returns the final answer', async () => {
-    const { provider } = build([{ tool: ADD_ARGS }, { text: 'P + Q = **(17, 20)**.' }]);
+    const { provider } = scriptedOpenAi([{ tool: ADD_ARGS }, { text: 'P + Q = **(17, 20)**.' }]);
     const browser = await signedIn(provider);
     const response = await browser.request('POST', '/api/assistant', ASK);
     expect(response.json()).toEqual({ answer: 'P + Q = **(17, 20)**.', declined: false });
   });
 
   it('sends the engine result back to the model', async () => {
-    const { provider, requests } = build([{ tool: ADD_ARGS }, { text: 'done' }]);
+    const { provider, requests } = scriptedOpenAi([{ tool: ADD_ARGS }, { text: 'done' }]);
     const browser = await signedIn(provider);
     await browser.request('POST', '/api/assistant', ASK);
     expect(requests).toHaveLength(2);
@@ -166,7 +133,7 @@ describe.each(PROVIDERS)('the same rules with %s', (name, build) => {
   });
 
   it('turns a refusal into a polite message', async () => {
-    const { provider } = build([{ refuse: true }]);
+    const { provider } = scriptedOpenAi([{ refuse: true }]);
     const browser = await signedIn(provider);
     expect((await browser.request('POST', '/api/assistant', ASK)).json()).toMatchObject({
       declined: true,
@@ -174,7 +141,9 @@ describe.each(PROVIDERS)('the same rules with %s', (name, build) => {
   });
 
   it('stops after too many tool rounds', async () => {
-    const { provider, requests } = build(Array.from({ length: 12 }, () => ({ tool: ADD_ARGS })));
+    const { provider, requests } = scriptedOpenAi(
+      Array.from({ length: 12 }, () => ({ tool: ADD_ARGS })),
+    );
     const browser = await signedIn(provider);
     const answer = (await browser.request('POST', '/api/assistant', ASK)).json().answer;
     expect(answer).toMatch(/too many calculations/);
@@ -182,7 +151,7 @@ describe.each(PROVIDERS)('the same rules with %s', (name, build) => {
   });
 
   it(`keeps the limit of ${AI_MESSAGES_PER_HOUR} questions per user per hour`, async () => {
-    const { provider } = build(
+    const { provider } = scriptedOpenAi(
       Array.from({ length: AI_MESSAGES_PER_HOUR + 1 }, () => ({ text: 'ok' })),
     );
     const browser = await signedIn(provider);
@@ -195,7 +164,7 @@ describe.each(PROVIDERS)('the same rules with %s', (name, build) => {
   });
 
   it('keeps the 500-character limit and refuses guests', async () => {
-    const { provider, requests } = build([]);
+    const { provider, requests } = scriptedOpenAi([]);
     const browser = await signedIn(provider);
     const long = { ...ASK, question: 'x'.repeat(501) };
     expect((await browser.request('POST', '/api/assistant', long)).statusCode).toBe(400);
@@ -206,15 +175,19 @@ describe.each(PROVIDERS)('the same rules with %s', (name, build) => {
   });
 
   it('names itself in the status, so the page can say who receives the questions', async () => {
-    const browser = await signedIn(build([]).provider);
+    const browser = await signedIn(scriptedOpenAi([]).provider);
     expect((await browser.request('GET', '/api/assistant/status')).json()).toMatchObject({
       ai: true,
-      provider: name,
+      provider: 'OpenAI',
     });
   });
 
   it('stops at the daily cap for every user, with a short notice', async () => {
-    const { provider, requests } = build([{ text: 'one' }, { text: 'two' }, { text: 'three' }]);
+    const { provider, requests } = scriptedOpenAi([
+      { text: 'one' },
+      { text: 'two' },
+      { text: 'three' },
+    ]);
     const first = await signedIn(provider, { aiDailyLimit: 2 });
     const second = new TestBrowser(app!, '198.51.100.8');
     await second.signUp(`other-${Math.random()}@example.com`);
@@ -412,8 +385,8 @@ describe('the real OpenAI SDK against a fake network', () => {
   });
 });
 
-describe('both tool formats', () => {
-  it('offers the same eight tools with strict schemas', () => {
+describe('the tools', () => {
+  it('offers the eight engine tools with strict schemas', () => {
     const names = ASSISTANT_TOOLS.map((tool) => tool.name);
     expect(names).toEqual([
       'check_curve',
@@ -425,7 +398,6 @@ describe('both tool formats', () => {
       'elgamal_decrypt',
       'modular_inverse',
     ]);
-    expect(anthropicTools().map((tool) => tool.name)).toEqual(names);
     expect(openAiTools().map((tool) => tool.name)).toEqual(names);
     for (const tool of openAiTools()) {
       expect(tool.strict).toBe(true);
@@ -497,17 +469,15 @@ describe('the daily cap', () => {
   });
 });
 
-describe('the provider setting', () => {
+describe('the AI settings', () => {
   const SECRET = 'a-session-secret-that-is-long-enough-for-the-check';
 
   /** Read the settings from the given environment, with everything else empty. */
   function configFrom(env: Record<string, string>): ServerConfig {
     vi.stubEnv('SESSION_SECRET', SECRET);
     for (const name of [
-      'AI_PROVIDER',
       'OPENAI_API_KEY',
       'OPENAI_MODEL',
-      'ANTHROPIC_API_KEY',
       'AI_DAILY_LIMIT',
       'OPENAI_REASONING_EFFORT',
     ]) {
@@ -516,9 +486,8 @@ describe('the provider setting', () => {
     return loadConfig();
   }
 
-  it('defaults to OpenAI, gpt-6-luna, low effort and 50 questions a day', () => {
+  it('defaults to gpt-6-luna, low effort and 50 questions a day', () => {
     expect(configFrom({})).toMatchObject({
-      aiProvider: 'openai',
       openaiModel: 'gpt-6-luna',
       openaiReasoningEffort: 'low',
       aiDailyLimit: 50,
@@ -533,34 +502,9 @@ describe('the provider setting', () => {
     }
   });
 
-  it('contacts only the chosen provider, even when both keys are set', () => {
-    const both = { OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a' };
-    expect(createAssistantProvider(configFrom({ ...both, AI_PROVIDER: 'openai' }))?.name).toBe(
-      'OpenAI',
-    );
-    expect(createAssistantProvider(configFrom({ ...both, AI_PROVIDER: 'Anthropic' }))?.name).toBe(
-      'Anthropic',
-    );
-  });
-
-  it('never falls through to the other provider when the chosen key is missing', () => {
-    expect(
-      createAssistantProvider(configFrom({ AI_PROVIDER: 'openai', ANTHROPIC_API_KEY: 'a' })),
-    ).toBeNull();
-    expect(
-      createAssistantProvider(configFrom({ AI_PROVIDER: 'anthropic', OPENAI_API_KEY: 'o' })),
-    ).toBeNull();
-  });
-
-  it('turns AI mode off for an unknown provider, and says so at start-up', () => {
-    const config = configFrom({
-      AI_PROVIDER: 'opnai',
-      OPENAI_API_KEY: 'o',
-      ANTHROPIC_API_KEY: 'a',
-    });
-    expect(config.aiProvider).toBeNull();
-    expect(createAssistantProvider(config)).toBeNull();
-    expect(describeAiSetup(config)).toMatch(/must be "openai" or "anthropic"/);
+  it('turns AI mode on only when the OpenAI key is set', () => {
+    expect(createAssistantProvider(configFrom({ OPENAI_API_KEY: 'o' }))?.name).toBe('OpenAI');
+    expect(createAssistantProvider(configFrom({}))).toBeNull();
   });
 
   it('says at start-up where the questions go, without printing a key', () => {

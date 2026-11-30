@@ -1,7 +1,7 @@
 /**
- * What every AI provider of the assistant has in common: the instructions, the limits on
- * one answer, and the small interface the route talks to. The provider-specific tool loops
- * live in `anthropic.ts` and `openai.ts`, so both follow exactly the same rules.
+ * The assistant's AI mode in general: the instructions, the limits on one answer, and the
+ * small interface the route talks to. The OpenAI tool loop that follows these rules lives
+ * in `openai.ts`; tests plug in stand-ins through the same interface.
  */
 
 /** Most tool rounds in one answer; a normal answer needs one to three. */
@@ -53,7 +53,7 @@ export interface FailureNotice {
 /** One AI provider, as the route sees it. */
 export interface AssistantProvider {
   /** The company that receives the questions, for the page and the start-up message. */
-  name: 'OpenAI' | 'Anthropic';
+  name: 'OpenAI';
   /** The model, as shown to users. */
   model: string;
   /**

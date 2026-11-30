@@ -1,8 +1,8 @@
 /**
  * The assistant's AI mode through OpenAI: every request is POST /v1/responses (the Responses
  * API) with function calling. It runs the engine-backed tools the model asks for, checks
- * the final answer against their results, and returns it. Used when AI_PROVIDER=openai.
- * The key stays on the server.
+ * the final answer against their results, and returns it. Used when OPENAI_API_KEY is
+ * set; the key stays on the server.
  */
 import OpenAI from 'openai';
 import { AnswerCheck } from './numberCheck.ts';

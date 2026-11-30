@@ -4,6 +4,11 @@ All changes a user can see are listed here, newest first.
 
 ## Unreleased
 
+### Changed
+
+- AI mode uses OpenAI only: the setting for choosing a provider and the second provider
+  are gone. Without OPENAI_API_KEY the offline helper answers, as before.
+
 ### Fixed
 
 - Signing out no longer leaves an uncaught error in the console when the browser drops the
@@ -51,8 +56,8 @@ All changes a user can see are listed here, newest first.
   takes new recovery codes and the 2FA set-up key off the screen when you switch tabs.
 - Sign-up and the Limitations page say the email address is only a sign-in name: it is
   never checked and never written to.
-- The assistant's AI mode can use OpenAI (the new default) or Anthropic, chosen with
-  `AI_PROVIDER` in `.env`. The panel and the Security page say which one receives questions.
+- The assistant's AI mode uses OpenAI. The panel and the Security page say when questions
+  leave the server.
 - AI answers are checked in code: every point and every value after "=" or "≡" must come
   from the engine. A failing answer gets one retry, then the offline helper answers.
 - The OpenAI model is `gpt-6-luna` by default, with the reasoning effort as a setting

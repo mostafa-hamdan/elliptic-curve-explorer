@@ -36,8 +36,6 @@ async function securityHeaders() {
     config: {
       sessionSecret: 'build-time-only-secret-build-time-only-secret',
       hosted: true,
-      aiProvider: null,
-      anthropicApiKey: undefined,
       openaiApiKey: undefined,
       openaiModel: 'none',
       openaiReasoningEffort: null,

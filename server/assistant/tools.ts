@@ -4,7 +4,6 @@
  * Inputs are checked here again (the model's arguments are untrusted), and each result
  * is returned as JSON text the model reads.
  */
-import type Anthropic from '@anthropic-ai/sdk';
 import type OpenAI from 'openai';
 import {
   add,
@@ -173,21 +172,6 @@ export const ASSISTANT_TOOLS: AssistantToolDefinition[] = [
     },
   },
 ];
-
-/**
- * The tools in the format of Anthropic's Messages API. Strict schemas keep the arguments
- * well-formed.
- *
- * @returns one tool definition per engine tool.
- */
-export function anthropicTools(): Anthropic.Tool[] {
-  return ASSISTANT_TOOLS.map(({ name, description, parameters }) => ({
-    name,
-    description,
-    input_schema: parameters,
-    strict: true,
-  }));
-}
 
 /**
  * The tools in the format of OpenAI's Responses API. Strict schemas keep the arguments
