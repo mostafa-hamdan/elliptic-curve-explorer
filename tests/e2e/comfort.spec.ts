@@ -141,7 +141,7 @@ test.describe('guided tour', () => {
     await expect(page.getByTestId('landing')).toBeVisible();
     await page.waitForTimeout(800);
     await expect(page.getByTestId('tour')).toHaveCount(0);
-    await page.getByRole('link', { name: 'Open the explorer' }).first().click();
+    await page.getByRole('link', { name: 'Open the Explorer' }).first().click();
     const card = page.getByTestId('tour-card');
     await expect(card).toBeVisible();
     await expect(card).toContainText('Welcome to OnCurve');

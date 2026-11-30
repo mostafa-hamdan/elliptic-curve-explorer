@@ -43,7 +43,7 @@ export function LearnTopicPage() {
   return (
     <article className="mx-auto max-w-3xl" data-testid="learn-topic">
       <nav aria-label="Breadcrumb" className="text-note text-muted">
-        <Link to="/#learn" className="font-medium text-primary hover:underline">
+        <Link to="/learn" className="font-medium text-primary hover:underline">
           Learn ECC
         </Link>
         <span aria-hidden="true"> / </span>

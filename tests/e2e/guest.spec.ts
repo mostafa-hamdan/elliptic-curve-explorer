@@ -18,7 +18,7 @@ test.describe('guests', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'OnCurve' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in / Create account' })).toBeVisible();
-    await page.getByRole('link', { name: 'Open the explorer' }).first().click();
+    await page.getByRole('link', { name: 'Open the Explorer' }).first().click();
     await expect(page).toHaveURL(/\/explorer$/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Elliptic Curve Explorer' }),

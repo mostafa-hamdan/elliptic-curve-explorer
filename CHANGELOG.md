@@ -6,6 +6,9 @@ All changes a user can see are listed here, newest first.
 
 ### Changed
 
+- The home page is now a short introduction, three large cards leading to the Explorer,
+  Encrypt and Learn, and the team. Its former sections (features, how it works, security,
+  questions, about) live in Help.
 - Help has one page per section, with a side menu (a drop-down on phones): Getting started,
   Questions and answers, Troubleshooting, Keyboard shortcuts, How it works, Security design,
   Limitations and About. /limitations and /security still work and lead there. On phones

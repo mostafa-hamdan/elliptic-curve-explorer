@@ -195,6 +195,8 @@ test.describe('hostile input', () => {
     await input.fill('**curve `point');
     await input.press('Enter');
     await expect(page.getByTestId('assistant-question').last()).toContainText('**curve `point');
+    // Ask the second question only once the first is answered, as a person would.
+    await expect(page.getByTestId('assistant-answer')).toHaveCount(1);
     await input.fill(`curve ${'x'.repeat(494)}`);
     await input.press('Enter');
     await expect(page.getByTestId('assistant-answer')).toHaveCount(2);

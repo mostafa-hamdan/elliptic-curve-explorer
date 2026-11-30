@@ -1,24 +1,27 @@
 /**
- * Browser tests for the landing page and the "Learn ECC" topic pages: every section is
- * there, the links go where they say, the hero animation can be paused, the screenshots
- * load in both themes, and each topic's worked example matches the engine.
+ * Browser tests for the home page and the "Learn ECC" topic pages: the introduction, the
+ * three cards leading into the app, the team, the hero animation, the screenshots in both
+ * themes, and each topic's worked example matching the engine.
  */
 import { chooseTheme, expect, test } from './fixtures.ts';
 
 test.describe('landing page', () => {
-  test('has every section, the team and the GitHub contact link', async ({ page }) => {
+  test('introduces the app, leads into its three parts, and shows the team', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('OnCurve · Elliptic Curve Explorer');
-    for (const name of [
-      'The three operations, fully worked',
-      'Five short reads',
-      'From a curve to a worked answer',
-      'Careful with your account, honest about its limits',
-      'Questions and answers',
-      'Who made OnCurve',
-      'Contact',
-    ]) {
+    for (const name of ['Where would you like to start?', 'Who made OnCurve']) {
       await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+    }
+    const doors = page.getByTestId('doors');
+    for (const [title, button, path] of [
+      ['Explore a curve', 'Open the Explorer', /\/explorer$/],
+      ['Encrypt a message', 'Open Encrypt', /\/encrypt$/],
+      ['Learn ECC', 'Start learning', /\/learn/],
+    ] as const) {
+      await expect(doors.getByRole('heading', { level: 3, name: title })).toBeVisible();
+      await doors.getByRole('link', { name: button }).click();
+      await expect(page).toHaveURL(path);
+      await page.goBack();
     }
     await expect(page.getByText('A student project for EECE 632 at AUB')).toBeVisible();
     const team = page.getByTestId('team').locator('li');
@@ -26,23 +29,16 @@ test.describe('landing page', () => {
     for (const [index, name] of ['Mostafa', 'Maroun', 'Dimitri', 'Maher'].entries()) {
       await expect(team.nth(index)).toContainText(name);
     }
-    await expect(page.getByRole('link', { name: /Open an issue on GitHub/ })).toHaveAttribute(
-      'href',
-      'https://github.com/mostafa-hamdan/elliptic-curve-explorer/issues',
-    );
     // No contact form anywhere on the page (the assistant's closed panel is not part of it).
     await expect(page.locator('main form')).toHaveCount(0);
   });
 
-  test('the in-page menu jumps to its section', async ({ page }) => {
-    await page.goto('/');
-    await page
-      .getByRole('navigation', { name: 'On this page' })
-      .getByRole('link', { name: 'FAQ' })
-      .click();
-    await expect(page.getByRole('heading', { name: 'Questions and answers' })).toBeInViewport();
-    await page.getByText('Do I need an account?').click();
-    await expect(page.getByText('Every calculation, the Learn pages and practice')).toBeVisible();
+  test('the contact link is in Help, under About', async ({ page }) => {
+    await page.goto('/help/about');
+    await expect(page.getByRole('link', { name: /Open an issue on GitHub/ })).toHaveAttribute(
+      'href',
+      'https://github.com/mostafa-hamdan/elliptic-curve-explorer/issues',
+    );
   });
 
   test('the hero animation can be paused and played again', async ({ page }) => {
@@ -67,9 +63,9 @@ test.describe('landing page', () => {
   for (const theme of ['light', 'dark'] as const) {
     test(`the screenshots load in the ${theme} theme`, async ({ page }) => {
       await chooseTheme(page, theme);
-      await page.goto('/#features');
+      await page.goto('/');
       const shots = page.locator(`img[src$="-${theme}.jpg"]`);
-      await expect(shots).toHaveCount(6);
+      await expect(shots).toHaveCount(3);
       for (const shot of await shots.all()) {
         await shot.scrollIntoViewIfNeeded();
         await expect(shot).toBeVisible();
@@ -87,9 +83,12 @@ test.describe('landing page', () => {
 });
 
 test.describe('Learn ECC topics', () => {
-  test('the five topics are linked from the landing page and from each other', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('link', { name: /What is an elliptic curve\?/ }).click();
+  test('the topics are linked from the Learn page and from each other', async ({ page }) => {
+    await page.goto('/learn');
+    await page
+      .getByRole('navigation', { name: 'Short reads' })
+      .getByRole('link', { name: /What is an elliptic curve\?/ })
+      .click();
     await expect(page).toHaveURL(/\/learn\/elliptic-curves$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('What is an elliptic curve?');
     await expect(page.getByTestId('learn-topic')).toContainText('E23(1, 1) has 28 points');
@@ -105,7 +104,7 @@ test.describe('Learn ECC topics', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     }
     await page.getByRole('link', { name: 'Learn ECC' }).click();
-    await expect(page.getByRole('heading', { name: 'Five short reads' })).toBeInViewport();
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn' })).toBeVisible();
   });
 
   test('the worked examples match the engine and open in the Explorer', async ({ page }) => {

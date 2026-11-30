@@ -168,6 +168,8 @@ async function captureTheme(browser: Browser, theme: 'light' | 'dark'): Promise<
   await page.getByTestId('manipulate-comparison').waitFor();
   await scrollToTop(page, '#manipulate-replace-heading');
   await shoot(page, 'manipulate', theme, DOCS);
+  // The same picture on the home page, as the Encrypt card.
+  await shoot(page, 'encrypt', theme);
 
   // Practice and Learn.
   await page.goto(`${BASE}/practice`);
