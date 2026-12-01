@@ -16,8 +16,25 @@ import { ShortcutsTable } from '../preferences/ShortcutsDialog.tsx';
 import { useShell } from '../shell/ShellContext.tsx';
 import { useTutorial } from '../tutorial/TutorialContext.tsx';
 
-/** The people who made OnCurve. */
-export const TEAM: readonly string[] = ['Mostafa', 'Maroun', 'Dimitri', 'Maher'];
+/** The people who made OnCurve, in this order. */
+export const TEAM: readonly string[] = [
+  'Mostafa Hamdan',
+  'Maroune El Hage',
+  'Dimitri Antypas',
+  'Maher Karam',
+];
+
+/** The course the project was made for, written the same way wherever the team appears. */
+export const COURSE =
+  'EECE 455/632 Cryptography and Network Security, Fall 2026, American University of Beirut';
+
+/** Two initials for a name's badge: the first letters of its first two words. */
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .slice(0, 2)
+    .map((word) => word.charAt(0))
+    .join('');
 
 /** The heading and short introduction every Help section starts with. */
 function SectionIntro({ title, children }: { title: string; children?: ReactNode }) {
@@ -391,8 +408,8 @@ export function AboutSection() {
   return (
     <div className="space-y-6">
       <SectionIntro title="About">
-        OnCurve is a student project for EECE 632, Cryptography and Network Security, at the
-        American University of Beirut (AUB). It is not a company or a commercial product.
+        OnCurve is a student project at the American University of Beirut (AUB). It is not a company
+        or a commercial product.
       </SectionIntro>
       <TeamList />
       <Card className="max-w-prose p-5" id="contact">
@@ -430,21 +447,26 @@ export function AboutSection() {
 /** The team, one card per person. Also shown on the home page. */
 export function TeamList() {
   return (
-    <ul className="grid max-w-xl grid-cols-2 gap-3" data-testid="team">
-      {TEAM.map((name) => (
-        <li
-          key={name}
-          className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3"
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft font-display font-semibold text-primary"
+    <div className="max-w-xl">
+      <ul className="grid gap-3 sm:grid-cols-2" data-testid="team">
+        {TEAM.map((name) => (
+          <li
+            key={name}
+            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3"
           >
-            {name.charAt(0)}
-          </span>
-          <span className="min-w-0 font-medium text-ink">{name}</span>
-        </li>
-      ))}
-    </ul>
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft font-display text-sm font-semibold text-primary"
+            >
+              {initials(name)}
+            </span>
+            <span className="min-w-0 font-medium text-ink">{name}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-muted" data-testid="course">
+        {COURSE}
+      </p>
+    </div>
   );
 }

@@ -19,6 +19,12 @@ The app opens on a short home page with three ways in: **Open the Explorer** (th
 calculator), **Open Encrypt** and **Start learning**. No account is needed; **Sign in /
 Create account** only adds saving.
 
+## Team
+
+Mostafa Hamdan, Maroune El Hage, Dimitri Antypas and Maher Karam.
+
+EECE 455/632 Cryptography and Network Security, Fall 2026, American University of Beirut.
+
 ## Quick start
 
 You need [Node.js](https://nodejs.org) LTS (version 22 or newer). Nothing else.

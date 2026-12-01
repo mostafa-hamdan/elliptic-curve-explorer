@@ -168,7 +168,14 @@ async function captureTheme(browser: Browser, theme: 'light' | 'dark'): Promise<
   await page.getByTestId('manipulate-comparison').waitFor();
   await scrollToTop(page, '#manipulate-replace-heading');
   await shoot(page, 'manipulate', theme, DOCS);
-  // The same picture on the home page, as the Encrypt card.
+
+  // The Encrypt tab with a message just encrypted on P-256: the home page's Encrypt card.
+  await page.goto(`${BASE}/encrypt`);
+  await page.getByRole('button', { name: 'Generate' }).click();
+  await page.getByLabel('Message', { exact: true }).fill('Meet me at the library at 5 pm.');
+  await page.getByRole('button', { name: 'Encrypt', exact: true }).click();
+  await page.getByTestId('ciphertext').waitFor();
+  await scrollToTop(page, 'section[aria-labelledby="setting-heading"]');
   await shoot(page, 'encrypt', theme);
 
   // Learn: Test yourself, and the live pictures of "Adding points".

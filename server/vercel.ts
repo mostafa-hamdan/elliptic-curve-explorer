@@ -29,7 +29,11 @@ async function start(): Promise<FastifyInstance> {
   // DATABASE_URL and DATABASE_AUTH_TOKEN are this app's own names. Vercel's Turso
   // integration fills in TURSO_DATABASE_URL and TURSO_AUTH_TOKEN instead, so either works.
   const url = optionalEnv('DATABASE_URL') ?? optionalEnv('TURSO_DATABASE_URL');
-  if (!url) throw new Error('DATABASE_URL is not set in the Vercel project settings.');
+  if (!url) {
+    throw new Error(
+      'Neither TURSO_DATABASE_URL nor DATABASE_URL is set in the Vercel project settings.',
+    );
+  }
   const authToken = optionalEnv('DATABASE_AUTH_TOKEN') ?? optionalEnv('TURSO_AUTH_TOKEN');
   const { db } = await prepareDatabase(createClient({ url, authToken }));
   await ensureDemoAccount(db, config);

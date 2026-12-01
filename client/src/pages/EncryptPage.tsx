@@ -575,7 +575,9 @@ export function EncryptPage() {
                 {setting === null
                   ? '—'
                   : setting.fixedBase
-                    ? 'Set by the lecture or the standard that defines this curve.'
+                    ? settingId.startsWith('lecture-')
+                      ? 'Set by the lecture example.'
+                      : 'Set by the standard that defines this curve.'
                     : settingId === EXPLORER_SETTING
                       ? 'The Explorer’s point P.'
                       : 'The first point of the curve.'}

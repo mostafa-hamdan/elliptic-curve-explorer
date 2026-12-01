@@ -75,7 +75,7 @@ const DOORS: ReadonlyArray<{
     to: ENCRYPT_PATH,
     button: 'Open Encrypt',
     shot: 'encrypt',
-    alt: 'A ciphertext changed without the key: PAY 10 decrypts as PAY 90',
+    alt: 'The Encrypt tab: a message encrypted with EC ElGamal on NIST P-256, ready to copy, download or send',
     text: 'Encrypt and decrypt text with EC ElGamal, then change a ciphertext without the key.',
     points: [
       'Keys, encoding, encryption and decryption',
@@ -120,7 +120,7 @@ export function LandingPage() {
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-note font-medium text-ink-soft">
               <span className="h-2 w-2 rounded-full bg-accent-bright" aria-hidden="true" />A student
-              project for EECE 632 at AUB
+              project for EECE 455/632 at AUB
             </p>
             <h1
               id="hero-title"
@@ -210,8 +210,8 @@ export function LandingPage() {
               Who made OnCurve
             </h2>
             <p className="mt-3 max-w-prose text-ink-soft">
-              A student project for EECE 632, Cryptography and Network Security, at the American
-              University of Beirut. More about the project, its design and its limits is in{' '}
+              A student project at the American University of Beirut. More about the project, its
+              design and its limits is in{' '}
               <Link to="/help" className="font-medium text-primary hover:underline">
                 Help
               </Link>

@@ -1,6 +1,6 @@
 {
   "name": "oncurve",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "OnCurve: an elliptic curve explorer for Ep(a, b). Find all points, add points and multiply a point by a scalar, with the hand-method steps shown.",

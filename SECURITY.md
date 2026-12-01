@@ -63,8 +63,13 @@ The hosted site (Vercel with a Turso database) sets these environment variables:
 | `AI_DAILY_LIMIT`   | `50`         | AI questions per UTC day for all users together.                                       |
 
 A classroom behind one shared network address can reach the sign-up limit; the limit then
-names the wait. Secrets (`SESSION_SECRET`, `DATABASE_AUTH_TOKEN`, `OPENAI_API_KEY`) are set
-only in the Vercel project settings, never in the repository.
+names the wait.
+
+The database address and its access token come from Vercel's Turso integration, which sets
+`TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; the hosted server reads those (or
+`DATABASE_URL` and `DATABASE_AUTH_TOKEN`, the names used when running locally, if they are
+set instead). Secrets (`SESSION_SECRET`, `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`) are set only
+in the Vercel project settings, never in the repository.
 
 ## Tests
 

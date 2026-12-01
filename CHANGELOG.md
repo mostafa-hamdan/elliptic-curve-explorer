@@ -2,10 +2,15 @@
 
 All changes a user can see are listed here, newest first.
 
-## Unreleased
+## 1.0.0 (1 December 2026)
+
+The final release for the course.
 
 ### Changed
 
+- The team is named in full wherever it appears (Home, Help → About, the README): Mostafa
+  Hamdan, Maroune El Hage, Dimitri Antypas and Maher Karam, with the course line "EECE
+  455/632 Cryptography and Network Security, Fall 2026, American University of Beirut".
 - Learn has one topic per page, ten in all, with a numbered list at the side (a drop-down
   on phones) and Previous and Next: elliptic curves, adding points, the point at infinity
   and inverses, scalar multiplication, why it is hard to reverse, key exchange (ECDH),
@@ -35,6 +40,9 @@ All changes a user can see are listed here, newest first.
 
 ### Fixed
 
+- The home page's Encrypt card shows the Encrypt tab, not a copy of the Manipulate picture.
+- SECURITY.md names the database variables the hosted site really uses (TURSO_DATABASE_URL
+  and TURSO_AUTH_TOKEN from the Turso integration).
 - The page no longer jumps a moment after it opens: the guest banner's place is kept while
   the sign-in check runs, and the main fonts are fetched together with the page.
 - Proofreading: Learn writes the working exactly as the Explorer does (R ← 2R, −164 without

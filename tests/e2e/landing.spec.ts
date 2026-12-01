@@ -23,12 +23,20 @@ test.describe('landing page', () => {
       await expect(page).toHaveURL(path);
       await page.goBack();
     }
-    await expect(page.getByText('A student project for EECE 632 at AUB')).toBeVisible();
+    await expect(page.getByText('A student project for EECE 455/632 at AUB')).toBeVisible();
     const team = page.getByTestId('team').locator('li');
     await expect(team).toHaveCount(4);
-    for (const [index, name] of ['Mostafa', 'Maroun', 'Dimitri', 'Maher'].entries()) {
+    for (const [index, name] of [
+      'Mostafa Hamdan',
+      'Maroune El Hage',
+      'Dimitri Antypas',
+      'Maher Karam',
+    ].entries()) {
       await expect(team.nth(index)).toContainText(name);
     }
+    await expect(page.getByTestId('course')).toHaveText(
+      'EECE 455/632 Cryptography and Network Security, Fall 2026, American University of Beirut',
+    );
     // No contact form anywhere on the page (the assistant's closed panel is not part of it).
     await expect(page.locator('main form')).toHaveCount(0);
   });
