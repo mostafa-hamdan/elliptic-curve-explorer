@@ -35,6 +35,15 @@ All changes a user can see are listed here, newest first.
 
 ### Fixed
 
+- Shared links now show a preview (title, description and a picture) in chats and email,
+  and phones get a proper home-screen icon.
+- Each Encrypt tab has its own browser tab title, and an unknown Encrypt address is titled
+  "Page not found".
+- On the hosted site, a missing file such as /favicon.ico is a real 404 instead of the
+  website's page.
+- Setup: the time it takes the first time is stated honestly (a few minutes of
+  downloading), npm no longer warns about esbuild's install script, and the README gives
+  the Windows commands for choosing another port.
 - A new page now opens at the top, instead of at the scroll position of the page before.
 - Dragging P or Q in the real-number view follows the curve smoothly: the point is the one
   nearest to the cursor on screen, so it goes around the vertical turn, between the two

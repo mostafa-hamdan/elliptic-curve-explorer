@@ -21,7 +21,7 @@ if [ "$major" -lt 22 ]; then
 fi
 
 if [ ! -d node_modules ]; then
-  echo "First start: running the one-time setup. This takes a minute or two."
+  echo "First start: running the one-time setup. It downloads what it needs and takes a few minutes."
   if ! npm run setup; then
     echo "Setup did not finish. The error is shown above."
     read -r -p "Press Enter to close."

@@ -33,6 +33,41 @@ test.describe('landing page', () => {
     await expect(page.locator('main form')).toHaveCount(0);
   });
 
+  test('has a link preview and icons that load', async ({ page, request }) => {
+    await page.goto('/');
+    const meta = (property: string) =>
+      page.locator(`meta[property="${property}"]`).getAttribute('content');
+    expect(await meta('og:title')).toBe('OnCurve · Elliptic Curve Explorer');
+    expect(await meta('og:description')).toContain('step by step');
+    expect(await meta('og:image')).toBe('https://oncurve-iota.vercel.app/og-image.png');
+    for (const [path, type] of [
+      ['/og-image.png', 'image/png'],
+      ['/favicon.svg', 'image/svg+xml'],
+      ['/favicon-32.png', 'image/png'],
+      ['/apple-touch-icon.png', 'image/png'],
+    ] as const) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['content-type'], path).toContain(type);
+    }
+  });
+
+  test('an unknown page shows Page not found, and a missing file is a 404', async ({
+    page,
+    request,
+  }) => {
+    // A missing file is not answered with the website's HTML.
+    expect((await request.get('/favicon.ico')).status()).toBe(404);
+    expect((await request.get('/missing-picture.png')).status()).toBe(404);
+    await page.goto('/no-such-page');
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found · OnCurve');
+    await page.goto('/encrypt/no-such-part');
+    await expect(page).toHaveTitle('Page not found · OnCurve');
+    await page.goto('/encrypt/manipulate');
+    await expect(page).toHaveTitle('Manipulate · Encrypt · OnCurve');
+  });
+
   test('the contact link is in Help, under About', async ({ page }) => {
     await page.goto('/help/about');
     await expect(page.getByRole('link', { name: /Open an issue on GitHub/ })).toHaveAttribute(

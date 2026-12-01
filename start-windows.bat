@@ -27,7 +27,7 @@ if %NODE_MAJOR% LSS 22 (
 )
 
 if not exist "node_modules\" (
-  echo First start: running the one-time setup. This takes a minute or two.
+  echo First start: running the one-time setup. It downloads what it needs and takes a few minutes.
   call npm run setup
   if errorlevel 1 (
     echo.

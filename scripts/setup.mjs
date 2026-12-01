@@ -42,7 +42,9 @@ if (major < MIN_NODE_MAJOR) {
   process.exit(1);
 }
 
-console.info('Setting up OnCurve. This takes a minute or two the first time.');
+console.info(
+  'Setting up OnCurve. The first time this downloads the parts it needs, which takes a few minutes (under a minute when they are already on this computer).',
+);
 
 step('Installing dependencies', 'npm install --no-fund --no-audit');
 step('Creating the local settings file (.env)', 'node scripts/ensure-env.mjs');

@@ -97,6 +97,14 @@ function partOf(tab: string | undefined): Part | null {
   return part ? part.id : null;
 }
 
+/** The browser tab title of each part. */
+const PAGE_TITLES: Record<Part, string> = {
+  encrypt: 'Encrypt',
+  manipulate: 'Manipulate · Encrypt',
+  decrypt: 'Decrypt · Encrypt',
+  'key-exchange': 'Key exchange · Encrypt',
+};
+
 /** The address of a part. */
 const pathOf = (part: Part) => (part === 'encrypt' ? ENCRYPT_PATH : `${ENCRYPT_PATH}/${part}`);
 
@@ -119,13 +127,14 @@ function messageOf(error: unknown): string {
 
 /** The Encrypt page. */
 export function EncryptPage() {
-  usePageTitle('Encrypt');
   const explorer = useExplorer();
   const job = useCryptoJob();
   const { tab } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const part = partOf(tab);
+  // The tab title names the part, so each tab is recognizable in the history.
+  usePageTitle(part === null ? 'Page not found' : PAGE_TITLES[part]);
 
   // Off by default: the page is a working tool first; the steps are there when wanted.
   const [showSteps, setShowSteps] = useState(false);

@@ -4,7 +4,8 @@
  *   functions/api.func the server (server/vercel.ts) bundled into one file, plus the
  *                      database migrations and the one native package (Argon2)
  *   config.json        the routes: security headers on every answer, /api/* to the
- *                      function, every other unknown address to the website's index.html
+ *                      function, every other address without a file extension to the
+ *                      website's index.html; a missing file (/favicon.ico) is a real 404
  * Vercel runs this as the build command (see vercel.json). It also works locally, to
  * check the output, but the native Argon2 package it copies is the one for this computer.
  */
@@ -141,8 +142,11 @@ writeFileSync(
         { src: '/api', dest: '/api' },
         { src: '/api/(.*)', dest: '/api' },
         { handle: 'filesystem' },
-        // Addresses such as /explorer and /learn/point-addition are pages of the website.
-        { src: '/(.*)', dest: '/index.html' },
+        // Addresses such as /explorer and /learn/point-addition are pages of the website,
+        // which shows its own "Page not found" for an unknown one. An address with a file
+        // extension that is not a file matches nothing and gets Vercel's 404, as on the
+        // local server, instead of the website's HTML under a picture's name.
+        { src: '^/[^.]*$', dest: '/index.html' },
       ],
     },
     null,

@@ -15,20 +15,24 @@ database; the app also runs fully on your own computer, see below).
 
 ![The OnCurve landing page with the chord-and-tangent picture](docs/screenshots/landing-light.jpg)
 
-The app opens on a short landing page. **Open the explorer** goes straight to the
-calculator, with no account; **Sign in / Create account** is only needed to save work.
+The app opens on a short home page with three ways in: **Open the Explorer** (the
+calculator), **Open Encrypt** and **Start learning**. No account is needed; **Sign in /
+Create account** only adds saving.
 
 ## Quick start
 
 You need [Node.js](https://nodejs.org) LTS (version 22 or newer). Nothing else.
 
-1. Download or clone this folder.
+1. Download or clone this folder, then open a terminal in it (on Windows: PowerShell or
+   Command Prompt).
 2. Run the one-time setup (installs, creates the local database and the demo account,
-   builds the website):
+   builds the website). The first time it downloads about 340 packages, which took
+   about 6 minutes on a home connection in our test; with them already on the computer
+   it takes under a minute:
 
        npm run setup
 
-3. Start the app; it opens in your browser:
+3. Start the app; it opens in your browser after a few seconds:
 
        npm start
 
@@ -170,14 +174,15 @@ prose, such as "a 256-bit curve", are not checked.
 
 ## Troubleshooting
 
-| Problem                                | What to do                                                                               |
-| -------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `node` is not recognized               | Install Node.js LTS from nodejs.org, then open a new terminal window.                    |
-| `npm start` says the app is not set up | Run `npm run setup` once first.                                                          |
-| The browser does not open              | Open the address printed in the window (normally http://localhost:3000).                 |
-| Port 3000 is busy                      | The app moves to the next free port and prints it. To choose one: `PORT=4000 npm start`. |
-| The page is blank                      | Use a current Chrome or Edge, and keep the window that runs the app open.                |
-| Starting from scratch                  | Stop the app, delete the `data` folder, run `npm run setup` again.                       |
+| Problem                                | What to do                                                                                                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node` is not recognized               | Install Node.js LTS from nodejs.org, then open a new terminal window.                                                                                                                          |
+| `npm start` says the app is not set up | Run `npm run setup` once first.                                                                                                                                                                |
+| The browser does not open              | Open the address printed in the window (normally http://localhost:3000).                                                                                                                       |
+| Port 3000 is busy                      | The app moves to the next free port and prints it. To choose one in PowerShell: `$env:PORT=4000; npm start` (Command Prompt: `set PORT=4000`, then `npm start`; macOS: `PORT=4000 npm start`). |
+| The page is blank                      | Use a current Chrome or Edge, and keep the window that runs the app open.                                                                                                                      |
+| Starting from scratch                  | Stop the app, delete the `data` folder, run `npm run setup` again.                                                                                                                             |
+| Setup prints "npm warn deprecated"     | Harmless: it comes from a tool the developers use to write database changes; the app never runs it.                                                                                            |
 
 ## Development
 
