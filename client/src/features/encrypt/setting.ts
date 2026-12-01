@@ -146,7 +146,7 @@ export function settingFor(
     const P = explorer.P === undefined || explorer.P === null ? null : explorer.P;
     return buildSetting(
       id,
-      `The Explorer's curve, ${explorer.curve.p.toString(2).length > 32 ? `a ${explorer.curve.p.toString(2).length}-bit curve` : curveName(explorer.curve)}`,
+      `The Explorer’s curve, ${explorer.curve.p.toString(2).length > 32 ? `a ${explorer.curve.p.toString(2).length}-bit curve` : curveName(explorer.curve)}`,
       explorer.curve,
       chosenG ?? P,
       null,

@@ -35,6 +35,13 @@ All changes a user can see are listed here, newest first.
 
 ### Fixed
 
+- The page no longer jumps a moment after it opens: the guest banner's place is kept while
+  the sign-in check runs, and the main fonts are fetched together with the page.
+- Proofreading: Learn writes the working exactly as the Explorer does (R ← 2R, −164 without
+  brackets, −(nB·C1)), "C1 = kG, C2 = Pm + kPB" no longer reads like a product, apostrophes
+  are typographic everywhere, numbers are grouped (1,000), and texts that still pointed to
+  the old Encrypt cards or "manipulation lab" now name the tabs and the tampering lab.
+- The two small checkboxes in the real-number view have more room around them for a finger.
 - Shared links now show a preview (title, description and a picture) in chats and email,
   and phones get a proper home-screen icon.
 - Each Encrypt tab has its own browser tab title, and an unknown Encrypt address is titled

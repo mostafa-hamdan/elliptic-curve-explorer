@@ -93,15 +93,16 @@ const LIMITATIONS: Limitation[] = [
     title: 'Encryption',
     limit: (
       <>
-        EC ElGamal only, for messages up to {MAX_MESSAGE_LENGTH} characters. The one-character point
-        table needs p ≤ {grouped(TABLE_MAX_P)}; larger curves use Koblitz chunks.
+        EC ElGamal only, for messages up to {grouped(BigInt(MAX_MESSAGE_LENGTH))} characters. The
+        one-character point table needs p ≤ {grouped(TABLE_MAX_P)}; larger curves use Koblitz
+        chunks.
       </>
     ),
     reason: (
       <>
         It is the scheme from the lecture, shown as it is: it hides a message but does not detect
-        changes, which the Manipulate card demonstrates. There are no signatures (ECDSA) or
-        authenticated encryption (ECIES), and nothing here is hardened for real secrets.
+        changes, as the Manipulate tab and the tampering lab in Learn show. There are no signatures
+        (ECDSA) or authenticated encryption (ECIES), and nothing here is hardened for real secrets.
       </>
     ),
   },

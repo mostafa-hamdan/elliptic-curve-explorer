@@ -14,6 +14,25 @@ function newEmail(label: string): string {
 }
 
 test.describe('guests', () => {
+  test('the page does not jump when the guest banner appears', async ({ page }) => {
+    // Hold the sign-in check back for a moment, as a slow connection would.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/auth/session', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/explorer');
+    const heading = page.getByRole('heading', { level: 1, name: 'Elliptic Curve Explorer' });
+    await expect(heading).toBeVisible();
+    // While the check runs, the banner's place is kept, but it cannot be seen or reached.
+    await expect(page.getByTestId('guest-banner')).toBeHidden();
+    const before = (await heading.boundingBox())!.y;
+    release();
+    await expect(page.getByTestId('guest-banner')).toBeVisible();
+    expect((await heading.boundingBox())!.y).toBe(before);
+  });
+
   test('the landing page opens the Explorer without signing in', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'OnCurve' })).toBeVisible();

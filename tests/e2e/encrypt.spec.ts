@@ -114,7 +114,7 @@ test.describe('the Encrypt page', () => {
     await expect(page.getByTestId('setting-warning')).toContainText(
       'only 13 possible private keys',
     );
-    await page.getByLabel(/Bob's private key nB/).fill('7');
+    await page.getByLabel(/Bob’s private key nB/).fill('7');
     await expect(page.getByTestId('key-warning')).toContainText('order only 2');
     await page.getByTestId('message-kind').getByText('One point').click();
     await page.getByLabel('x of Pm').fill('24');
@@ -129,7 +129,7 @@ test.describe('the Encrypt page', () => {
 
   test('wrong keys and damaged ciphertexts get plain messages, never a crash', async ({ page }) => {
     await openWith(page, 'E751(−1, 188)');
-    await page.getByLabel(/Bob's private key nB/).fill('5');
+    await page.getByLabel(/Bob’s private key nB/).fill('5');
     await roundTrip(page, 'HELLO');
     const input = page.getByTestId('ciphertext-in');
     const good = await input.inputValue();
@@ -160,7 +160,7 @@ test.describe('the Encrypt page', () => {
     page.on('request', (request) => requests.push(request));
     await page.goto('/encrypt');
     await page.getByLabel('Curve', { exact: true }).selectOption({ label: 'E751(−1, 188)' });
-    await page.getByLabel(/Bob's private key nB/).fill('613');
+    await page.getByLabel(/Bob’s private key nB/).fill('613');
     const secretMessage = 'MEET AT NOON ZEBRA';
     await roundTrip(page, secretMessage);
     await expect(page.getByTestId('decrypted-text')).toHaveText(secretMessage);
@@ -239,7 +239,7 @@ test.describe('the working tool: encrypt, manipulate, decrypt without the steps'
     await page.goto('/encrypt');
     await expect(stepsSwitch(page)).not.toBeChecked();
     await page.getByRole('button', { name: 'Generate' }).click();
-    const nB = await page.getByLabel("Bob's private key nB").inputValue();
+    const nB = await page.getByLabel('Bob’s private key nB').inputValue();
     await page.getByLabel('Message', { exact: true }).fill('PAY 10 to Bob');
     await page.getByRole('button', { name: 'Encrypt', exact: true }).click();
     await expect(page.getByTestId('ciphertext')).toBeVisible({ timeout: 30_000 });

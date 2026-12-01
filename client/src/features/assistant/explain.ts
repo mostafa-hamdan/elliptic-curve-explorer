@@ -106,7 +106,7 @@ export function explainPoints(summary: PointsSummary): string {
   const hasse = hasseCheck(summary.curve.p, total);
   return [
     `${curveName(summary.curve)} has **${grouped(total)} points**: ${count(summary.count, 'ordinary point')} plus the point at infinity O.`,
-    `For each x from 0 to p − 1 the app computed x³ + ax + b mod p and used Euler's criterion to test whether it is a square. A non-zero square gives two points (x, y) and (x, p − y); 0 gives the single point (x, 0).`,
-    `**Hasse's theorem** says |N − (p + 1)| ≤ 2√p. Here p + 1 = ${grouped(summary.curve.p + 1n)}, so N must lie between ${grouped(hasse.lower)} and ${grouped(hasse.upper)}, and it does.`,
+    `For each x from 0 to p − 1 the app computed x³ + ax + b mod p and used Euler’s criterion to test whether it is a square. A non-zero square gives two points (x, y) and (x, p − y); 0 gives the single point (x, 0).`,
+    `**Hasse’s theorem** says |N − (p + 1)| ≤ 2√p. Here p + 1 = ${grouped(summary.curve.p + 1n)}, so N must lie between ${grouped(hasse.lower)} and ${grouped(hasse.upper)}, and it does.`,
   ].join('\n');
 }

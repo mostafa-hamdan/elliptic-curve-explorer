@@ -216,11 +216,11 @@ export function TamperLab() {
         <CardHeader
           id="lab-alice-heading"
           title="1. Alice sends a message"
-          description={`Curve ${SETTING.label}, G = ${pointText(SETTING.G)}. Bob's private key nB = ${NB} (shown here only for the lab), public key PB = ${pointText(PB)}. One character per point, from the curve's point table.`}
+          description={`Curve ${SETTING.label}, G = ${pointText(SETTING.G)}. Bob’s private key nB = ${NB} (shown here only for the lab), public key PB = ${pointText(PB)}. One character per point, from the curve’s point table.`}
         />
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <InputField
-            label="Alice's message"
+            label="Alice’s message"
             value={message}
             onChange={setMessage}
             maxLength={24}
@@ -247,7 +247,7 @@ export function TamperLab() {
             <CardHeader
               id="lab-pairs-heading"
               title="2. What travels to Bob, and what he reads"
-              description="Change the pairs with the buttons in each row or with Eve's tools below. Changed rows are marked."
+              description="Change the pairs with the buttons in each row or with Eve’s tools below. Changed rows are marked."
               actions={
                 <Button
                   icon="reset"

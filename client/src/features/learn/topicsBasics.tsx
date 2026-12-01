@@ -168,8 +168,8 @@ export const BASICS_TOPICS: readonly LearnTopic[] = [
 
         <Sub>How many points?</Sub>
         <p>
-          E23(1, 1) has {plain(E23_COUNT)} points including O. Hasse&apos;s theorem says the count N
-          is always close to p + 1:
+          E23(1, 1) has {plain(E23_COUNT)} points including O. Hasse’s theorem says the count N is
+          always close to p + 1:
         </p>
         <Formula>|N − (p + 1)| ≤ 2√p</Formula>
         <p>
@@ -246,11 +246,11 @@ export const BASICS_TOPICS: readonly LearnTopic[] = [
               ],
               [
                 'x₃',
-                `${plain(slope.lambda)}² − ${plain(P23.x)} − ${plain(Q23.x)} = ${signed(ADD_TRACE.x3Raw!)} ≡ ${plain(ADD_TRACE.result!.x)}`,
+                `${plain(slope.lambda)}² − ${plain(P23.x)} − ${plain(Q23.x)} = ${plain(ADD_TRACE.x3Raw!)} ≡ ${plain(ADD_TRACE.result!.x)}`,
               ],
               [
                 'y₃',
-                `${plain(slope.lambda)} · (${plain(P23.x)} − ${plain(ADD_TRACE.result!.x)}) − ${plain(P23.y)} = ${signed(ADD_TRACE.y3Raw!)} ≡ ${plain(ADD_TRACE.result!.y)}`,
+                `${plain(slope.lambda)} · (${plain(P23.x)} − ${plain(ADD_TRACE.result!.x)}) − ${plain(P23.y)} = ${plain(ADD_TRACE.y3Raw!)} ≡ ${plain(ADD_TRACE.result!.y)}`,
               ],
               ['Answer', `P + Q = ${pointText(ADD_TRACE.result)}`],
             ]}
@@ -265,11 +265,11 @@ export const BASICS_TOPICS: readonly LearnTopic[] = [
               ],
               [
                 'x₃',
-                `${plain(dSlope.lambda)}² − 2 · ${plain(P23.x)} = ${signed(DOUBLE_TRACE.x3Raw!)} ≡ ${plain(DOUBLE_TRACE.result!.x)}`,
+                `${plain(dSlope.lambda)}² − 2 · ${plain(P23.x)} = ${plain(DOUBLE_TRACE.x3Raw!)} ≡ ${plain(DOUBLE_TRACE.result!.x)}`,
               ],
               [
                 'y₃',
-                `${plain(dSlope.lambda)} · (${plain(P23.x)} − ${plain(DOUBLE_TRACE.result!.x)}) − ${plain(P23.y)} = ${signed(DOUBLE_TRACE.y3Raw!)} ≡ ${plain(DOUBLE_TRACE.result!.y)}`,
+                `${plain(dSlope.lambda)} · (${plain(P23.x)} − ${plain(DOUBLE_TRACE.result!.x)}) − ${plain(P23.y)} = ${plain(DOUBLE_TRACE.y3Raw!)} ≡ ${plain(DOUBLE_TRACE.result!.y)}`,
               ],
               ['Answer', `2P = ${pointText(DOUBLE_TRACE.result)}`],
             ]}
@@ -330,9 +330,9 @@ export const BASICS_TOPICS: readonly LearnTopic[] = [
         <Sub>Doubling a point with y = 0</Sub>
         <p>
           A point with y = 0 sits on the x-axis, so its tangent is vertical and the doubling slope
-          (3x² + a) / 2y would divide by zero. On E23(1, 1) that point is {pointText(FLAT)}, because{' '}
-          {plain(FLAT.x)}³ + {plain(FLAT.x)} + 1 = {plain(FLAT.x ** 3n + FLAT.x + 1n)} ≡ 0 (mod 23).
-          It is its own mirror image, and
+          (3x² + a) / (2y) would divide by zero. On E23(1, 1) that point is {pointText(FLAT)},
+          because {plain(FLAT.x)}³ + {plain(FLAT.x)} + 1 = {plain(FLAT.x ** 3n + FLAT.x + 1n)} ≡ 0
+          (mod 23). It is its own mirror image, and
         </p>
         <Formula>
           2 · {pointText(FLAT)} = {pointText(FLAT_DOUBLE)}
@@ -409,8 +409,8 @@ export const BASICS_TOPICS: readonly LearnTopic[] = [
                     {row.operation === 'start'
                       ? 'Start: R = P'
                       : row.operation === 'double'
-                        ? 'Double: R = 2R'
-                        : 'Double, then add P'}
+                        ? 'Double: R ← 2R'
+                        : 'Double, then add P: R ← 2R + P'}
                   </td>
                   <td className="px-3 py-2">
                     {plain(row.multiple)}P = {pointText(row.result)}

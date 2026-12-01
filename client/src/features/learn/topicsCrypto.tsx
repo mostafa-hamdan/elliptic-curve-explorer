@@ -266,7 +266,7 @@ export const CRYPTO_TOPICS: readonly LearnTopic[] = [
           To send a point Pm, Alice picks a fresh random k and sends the pair {'{C1, C2}'}. C1 lets
           Bob rebuild the mask; C2 is the message with the mask added:
         </p>
-        <Formula>C1 = kG · C2 = Pm + kPB</Formula>
+        <Formula>C1 = kG, C2 = Pm + kPB</Formula>
         <Working
           rows={[
             ['Message point', `Pm = ${pointText(PM67)}, k = ${plain(K67)}`],
@@ -285,8 +285,8 @@ export const CRYPTO_TOPICS: readonly LearnTopic[] = [
         <Working
           rows={[
             ['nB·C1', pointText(DECRYPTED67.mask)],
-            ['−nB·C1', pointText(DECRYPTED67.negMask)],
-            ['C2 + (−nB·C1)', pointText(DECRYPTED67.Pm)],
+            ['−(nB·C1)', pointText(DECRYPTED67.negMask)],
+            ['Pm = C2 − nB·C1', pointText(DECRYPTED67.Pm)],
           ]}
         />
         <p>

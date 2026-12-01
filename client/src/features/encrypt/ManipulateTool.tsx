@@ -99,7 +99,7 @@ interface ManipulateToolProps {
   onGuidedLab?: () => void;
 }
 
-/** The Manipulate card's content. */
+/** The Manipulate tab's content. */
 export function ManipulateTool({
   initialBlock = '',
   keyText = '',

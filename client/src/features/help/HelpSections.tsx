@@ -36,7 +36,7 @@ const HOW_TO: ReadonlyArray<{ title: string; steps: ReactNode[] }> = [
   {
     title: 'Set up a curve',
     steps: [
-      'In Explorer, pick an example from the list, or type p, a and b.',
+      'In the Explorer, pick an example from the list, or type p, a and b.',
       'Wait for the green box: it confirms that p is prime and the curve is not singular.',
       'Values outside 0 … p − 1 are allowed; the app reduces them mod p and shows the result.',
     ],
@@ -62,7 +62,7 @@ const HOW_TO: ReadonlyArray<{ title: string; steps: ReactNode[] }> = [
     steps: [
       'Open the Multiply tab, type P and the scalar k, and press Calculate kP.',
       'The table has one row per bit of k. Press Show on any row to see its working.',
-      'Going backwards, the tab finds k from P and Q by trying, and times both directions.',
+      'Open Going backwards, below the table, to find k from P and Q by trying and to time both directions.',
     ],
   },
   {
@@ -78,13 +78,13 @@ const HOW_TO: ReadonlyArray<{ title: string; steps: ReactNode[] }> = [
     steps: [
       'Open Encrypt, choose a curve and press Generate for Bob’s keys.',
       'Type a message and press Encrypt. Copy or download the ciphertext, or send it to Bob.',
-      'In Decrypt, paste a ciphertext and the private key nB, then press Decrypt.',
+      'On the Decrypt tab, paste a ciphertext and the private key nB, then press Decrypt.',
     ],
   },
   {
     title: 'Manipulate a ciphertext',
     steps: [
-      'Open Manipulate, then load the ciphertext just made or paste any other.',
+      'Open the Manipulate tab, then load the ciphertext just made or paste any other.',
       'Edit a pair, add a point D, replace known text, or drop, repeat and reorder pairs.',
       'Press Decrypt both to compare the original and the changed message.',
     ],

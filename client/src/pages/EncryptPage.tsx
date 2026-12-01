@@ -167,7 +167,7 @@ export function EncryptPage() {
   const [decryption, setDecryption] = useState<DecryptionResult | null>(null);
   const [decryptError, setDecryptError] = useState<string | null>(null);
 
-  // The Manipulate card starts afresh (with this block loaded) each time "Manipulate it"
+  // The Manipulate tab starts afresh (with this block loaded) each time "Manipulate it"
   // is pressed; the version number is its key.
   const [manipulate, setManipulate] = useState({ block: '', version: 0 });
 
@@ -546,7 +546,7 @@ export function EncryptPage() {
             ))}
             <optgroup label="Your own">
               <option value={EXPLORER_SETTING} disabled={explorer.curveCheck.curve === null}>
-                The Explorer's current curve
+                The Explorer’s current curve
               </option>
             </optgroup>
           </SelectField>
@@ -577,7 +577,7 @@ export function EncryptPage() {
                   : setting.fixedBase
                     ? 'Set by the lecture or the standard that defines this curve.'
                     : settingId === EXPLORER_SETTING
-                      ? "The Explorer's point P."
+                      ? 'The Explorer’s point P.'
                       : 'The first point of the curve.'}
               </p>
             </div>
@@ -599,7 +599,7 @@ export function EncryptPage() {
                   id="encrypt-nB"
                   label={
                     <>
-                      Bob's private key nB
+                      Bob’s private key nB
                       <Badge kind="secret" />
                     </>
                   }
@@ -624,7 +624,7 @@ export function EncryptPage() {
 
         {setting === null ? (
           <Callout tone="warning" className="mt-4">
-            The Explorer's curve is not valid yet. Set it up on the Explorer page first.
+            The Explorer’s curve is not valid yet. Set it up on the Explorer page first.
           </Callout>
         ) : (
           <dl className="mt-4 grid gap-x-4 gap-y-1.5 rounded-lg bg-sunken px-3.5 py-3 text-note sm:grid-cols-[11rem_minmax(0,1fr)]">
@@ -694,7 +694,7 @@ export function EncryptPage() {
                   onChange={(event) => setUseOtherKey(event.target.checked)}
                   className="mt-0.5 h-4 w-4 accent-primary"
                 />
-                I only have someone else's public key (encrypt for them; I cannot decrypt)
+                I only have someone else’s public key (encrypt for them; I cannot decrypt)
               </label>
               {!useOtherKey && PB && setting && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -747,7 +747,7 @@ export function EncryptPage() {
             <CardHeader
               id="encrypt-heading"
               title="Encrypt a message"
-              description="Alice encrypts for Bob's public key PB above. Each message point gets its own random k."
+              description="Alice encrypts for Bob’s public key PB above. Each message point gets its own random k."
             />
             <div className="mt-4 grid items-start gap-6 xl:grid-cols-2">
               <form onSubmit={handleEncrypt} noValidate className="min-w-0 space-y-4">

@@ -63,7 +63,7 @@ export function scalarWarning(
   const order = n / shared;
   return role === 'key'
     ? `nB = ${value} shares the factor ${shared} with n = ${n}, so PB = nB·G has order only ${order}. Then every k that is a multiple of ${order} gives kPB = O and C2 = Pm: that message point would be sent unencrypted. Generated keys never share a factor with n.`
-    : `k = ${value} shares the factor ${shared} with n = ${n}. If PB's order divides k, then kPB = O and C2 = Pm: the message point is sent unencrypted. Generated values of k never share a factor with n.`;
+    : `k = ${value} shares the factor ${shared} with n = ${n}. If the order of PB divides k, then kPB = O and C2 = Pm: the message point is sent unencrypted. Generated values of k never share a factor with n.`;
 }
 
 /**

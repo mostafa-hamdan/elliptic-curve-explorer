@@ -16,6 +16,22 @@ import { clearPendingSave, readPendingSave } from './pendingSave.ts';
 /** Key in the tab's session storage, set when the guest banner is closed. */
 export const GUEST_BANNER_KEY = 'oncurve.guestBannerHidden';
 
+/**
+ * Key in this browser's local storage: "1" when the last check found a signed-in account,
+ * "0" when it found a guest. It is only a guess for the next visit (never trusted for
+ * anything else), used to keep the guest banner's place while the check is running.
+ */
+const SIGNED_IN_HINT_KEY = 'oncurve.signedInHint';
+
+/** Did this browser have a signed-in account last time? */
+function signedInLastTime(): boolean {
+  try {
+    return window.localStorage.getItem(SIGNED_IN_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** Pages where the guest banner would only repeat what the page already says. */
 const NO_BANNER_PATHS = new Set([HOME_PATH, '/signin', '/signup', '/recover']);
 
@@ -96,7 +112,18 @@ export function AccountNotices() {
   const { status, user } = useAuth();
   const location = useLocation();
   const [hidden, setHidden] = useState(bannerHidden);
+  const [signedInBefore] = useState(signedInLastTime);
   const [saveNotice, setSaveNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Remember what the check found, as the guess for the next visit.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    try {
+      window.localStorage.setItem(SIGNED_IN_HINT_KEY, user ? '1' : '0');
+    } catch {
+      // Storage blocked: the next visit simply guesses "guest".
+    }
+  }, [status, user]);
 
   // Finish a save that was parked before signing in, once back on the screen it came from.
   useEffect(() => {
@@ -147,10 +174,12 @@ export function AccountNotices() {
     );
   }
 
-  if (status !== 'ready' || user || hidden || NO_BANNER_PATHS.has(location.pathname)) {
-    return null;
-  }
-  return (
+  if (hidden || NO_BANNER_PATHS.has(location.pathname)) return null;
+  // While the sign-in check runs, a guest's banner keeps its exact place, invisible and out
+  // of reach, so the page does not jump down when the banner appears a moment later.
+  const waiting = status === 'loading' && !signedInBefore;
+  if (!waiting && (status !== 'ready' || user)) return null;
+  const banner = (
     <Strip
       tone="info"
       onClose={() => {
@@ -170,5 +199,12 @@ export function AccountNotices() {
         Sign in to keep your work
       </Link>
     </Strip>
+  );
+  return waiting ? (
+    <div aria-hidden="true" inert className="invisible">
+      {banner}
+    </div>
+  ) : (
+    banner
   );
 }

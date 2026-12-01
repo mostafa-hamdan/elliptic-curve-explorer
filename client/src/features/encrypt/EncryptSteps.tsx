@@ -32,7 +32,7 @@ import type { EncryptSetting } from './setting.ts';
 /** How many points are shown in full before the rest is summarized. */
 export const POINTS_IN_FULL = 5;
 
-/** What an encryption produced, kept for the steps and the manipulation lab. */
+/** What an encryption produced, kept for the steps and for Manipulate. */
 export interface EncryptionResult {
   setting: EncryptSetting;
   /** Bob's private key, when he is on this page (null when encrypting for someone else). */
@@ -255,8 +255,8 @@ function EncodingStep({ result }: { result: EncryptionResult }) {
   return (
     <>
       <p>
-        Koblitz's method with K = {K.toString()}: the number m becomes the first x = m·K + j (j = 0,
-        1, …) for which x³ + ax + b is a square mod p (Euler's criterion), and y is its square root.
+        Koblitz’s method with K = {K.toString()}: the number m becomes the first x = m·K + j (j = 0,
+        1, …) for which x³ + ax + b is a square mod p (Euler’s criterion), and y is its square root.
         Decoding is m = ⌊x / K⌋.
         {encoding.method === 'koblitz' &&
           ` The text is ${encoding.bytes} UTF-8 bytes, cut into chunks of up to ${encoding.chunk} bytes; each chunk read as one big number m.`}
@@ -312,7 +312,7 @@ export function EncryptionSteps({ result }: { result: EncryptionResult }) {
           ciphers={encrypted.map((entry) => entry.C2)}
         />
       </Step>
-      <Step number={2} title="Bob's keys">
+      <Step number={2} title="Bob’s keys">
         {result.nB !== null ? (
           <p>
             Private key nB = <Mono>{shortNumber(result.nB)}</Mono>
@@ -321,7 +321,7 @@ export function EncryptionSteps({ result }: { result: EncryptionResult }) {
           </p>
         ) : (
           <p>
-            Alice only has Bob's public key PB = <Mono>{pointText(PB, true)}</Mono>
+            Alice only has Bob’s public key PB = <Mono>{pointText(PB, true)}</Mono>
             <Badge kind="public" />; his private key stays with him.
           </p>
         )}
@@ -338,7 +338,7 @@ export function EncryptionSteps({ result }: { result: EncryptionResult }) {
         {result.fixedK && (
           <p className="text-warning">
             k was chosen by hand and is the same for every point. Real encryption uses a fresh
-            random k each time: reusing k leaks the other points (see the manipulation lab).
+            random k each time: reusing k leaks the other points (see the tampering lab in Learn).
           </p>
         )}
         {encrypted.slice(0, POINTS_IN_FULL).map((entry, index) => (

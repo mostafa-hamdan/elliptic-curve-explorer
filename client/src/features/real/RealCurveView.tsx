@@ -627,7 +627,8 @@ export function RealCurveView({
             />
           )}
         </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-note text-ink-soft">
+        {/* Rows 8 px apart, so each small checkbox has room around it for a finger. */}
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-note text-ink-soft">
           <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"

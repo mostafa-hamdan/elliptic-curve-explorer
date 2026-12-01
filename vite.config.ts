@@ -7,14 +7,49 @@
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 /** Turn a path relative to this file into an absolute file-system path. */
 const fromRoot = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
+/** The font files nearly every page draws with: body text, headings and numbers (Latin). */
+const MAIN_FONTS =
+  /^assets\/(instrument-sans|fraunces|jetbrains-mono)-latin-(wght|opsz)-normal-.*\.woff2$/;
+
+/**
+ * Ask the browser for the main font files together with the page, instead of only after
+ * the style sheet has been read. They then usually arrive before the first paint, so the
+ * text does not jump when the fonts replace the fallback (layout shift). Their names carry
+ * a content hash, so the links are added at build time.
+ */
+function preloadMainFonts(): Plugin {
+  return {
+    name: 'oncurve-preload-main-fonts',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, context) {
+        return Object.keys(context.bundle ?? {})
+          .filter((fileName) => MAIN_FONTS.test(fileName))
+          .map((fileName) => ({
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              href: `/${fileName}`,
+              as: 'font',
+              type: 'font/woff2',
+              crossorigin: '',
+            },
+            injectTo: 'head' as const,
+          }));
+      },
+    },
+  };
+}
+
 export default defineConfig({
   root: fromRoot('./client'),
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadMainFonts()],
   resolve: {
     // `@shared/ecc` is the one math engine used by the website, the server and the tests.
     alias: { '@shared': fromRoot('./shared') },
