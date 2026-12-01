@@ -407,7 +407,7 @@ export const CRYPTO_TOPICS: readonly LearnTopic[] = [
           ]}
         />
         <p>
-          Both curves are presets in the Explorer, under “From class to real life”. Adding and
+          Both curves are in the Explorer’s example list, under “Real-world curves”. Adding and
           multiplying work there with full 256-bit numbers, 78 digits long; only listing every point
           is limited to small p.
         </p>

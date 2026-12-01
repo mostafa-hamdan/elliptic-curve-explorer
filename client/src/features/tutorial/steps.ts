@@ -30,7 +30,7 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     target: 'presets',
     title: 'Or pick an example',
-    body: 'The textbook curves from class come first, then two real 256-bit curves used on the internet: secp256k1 and NIST P-256.',
+    body: 'The curves from the lecture and the textbook come first, then two real 256-bit curves used on the internet: secp256k1 and NIST P-256.',
   },
   {
     target: 'tabs',

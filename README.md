@@ -55,8 +55,9 @@ setup. An account is optional: every calculation works as a guest.
 **The three tasks**
 
 - **Curve setup** with live checks: p must be a prime greater than 3, a and b are reduced
-  mod p, singular curves (4a³ + 27b² ≡ 0) are refused with the reason. Seven example
-  curves, from E23(1, 1) and E17(2, 2) to secp256k1 and NIST P-256.
+  mod p, singular curves (4a³ + 27b² ≡ 0) are refused with the reason. Twelve example
+  curves: the lecture's and the textbook's classroom curves, from E5(2, 4) to E751(−1, 188),
+  and the real-world secp256k1 and NIST P-256.
 - **Find all points** for p up to 200,000: runs in the background with a progress bar,
   then shows the count with Hasse's bound, a paged table, and an interactive plot (hover
   for coordinates, click to choose P or Q, zoom and drag; a density view for large p).

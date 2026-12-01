@@ -333,7 +333,7 @@ export const TOPICS: ReadonlyArray<Topic> = [
     id: 'how-to',
     keywords: ['how to use', 'get started', 'where do i start', 'how do i use', 'tour', 'tutorial'],
     answer:
-      'Start on the **Explorer** page:\n1. Pick an example curve or type p, a and b.\n2. **All points** lists the curve, **Add points** computes P + Q, **Multiply** computes kP.\n3. Every result shows its steps below it.\nThe guided tour (Display settings or the Help page) shows where everything is.',
+      'Start on the **Explorer** page:\n1. Pick an example curve or type p, a and b.\n2. **All points** lists the curve, **Add points** computes P + Q, **Multiply** computes kP.\n3. Every result shows its steps below it.\nThe guided tour (in Display settings, or Help → Getting started) shows where everything is. **Encrypt** does EC ElGamal, and **Learn** explains the ideas one topic at a time.',
   },
 ];
 
